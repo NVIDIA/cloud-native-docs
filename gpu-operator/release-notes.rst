@@ -111,8 +111,18 @@ Fixed Issues
   The startup probe waits up to five minutes for initialization to complete before liveness checks begin.
   (`GPU Operator PR #3158 <https://github.com/NVIDIA/gpu-operator/pull/3158>`__)
 
+.. _v26.7.3-known-issues:
+
 Known Issues
 ------------
+
+* Upgrading the driver from version 595.91.07 to 615 or 620 without rebooting the node leaves the GPUs unusable.
+
+  The driver logs can include ``RmInitAdapter failed`` and the ``nvidia-smi`` command can report ``No devices were found``.
+  The driver upgrade does not complete.
+
+  To work around this issue, reboot the node after the driver pod with the new driver version starts.
+  Alternatively, remain on an older driver version.
 
 .. _v26.7.3-driver-manager-override:
 
@@ -150,11 +160,17 @@ Known Issues
     Ampere GPUs cannot change MIG mode without a GPU reset, so the DRA driver does not publish the full GPU that these pods request.
     Refer to `Issue #1580 <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/issues/1580>`__.
 
+.. _v26.7.3-post-release-documentation-updates:
+
 Post-Release Documentation Updates
 ----------------------------------
 
-* Added 620.70.06 to the supported driver versions in the :ref:`operator-component-matrix`.
 * Added 580.196.11, 595.112.13, and 620.70.10 to the supported driver versions in the :ref:`operator-component-matrix`.
+  The 580.196.11 and 595.112.13 drivers include security fixes.
+  The 620.70.10 driver adds support for NVIDIA Vera Rubin NVL72.
+
+  The driver containers for these versions support RHEL 9 and RHEL 10 hosts that run the 64k-page kernel.
+* Added 620.70.06 to the supported driver versions in the :ref:`operator-component-matrix`.
 * Added containerd 2.4 to the :ref:`supported-container-runtimes`.
 
 ----
