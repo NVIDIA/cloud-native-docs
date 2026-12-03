@@ -170,6 +170,7 @@ Post-Release Documentation Updates
   The 620.70.10 driver adds support for NVIDIA Vera Rubin NVL72.
 
   The driver containers for these versions support RHEL 9 and RHEL 10 hosts that run the 64k-page kernel.
+* Added NVIDIA Vera Rubin NVL72 to the :ref:`Supported NVIDIA GPUs and Systems` table on the Platform Support page.
 * Added 620.70.06 to the supported driver versions in the :ref:`operator-component-matrix`.
 * Added containerd 2.4 to the :ref:`supported-container-runtimes`.
 
