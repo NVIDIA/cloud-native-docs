@@ -13,6 +13,7 @@ NVIDIA GPU Operator on Red Hat OpenShift Container Platform
    dra-gpu-ocp.rst
    nvaie-with-ocp.rst
    mig-ocp.rst
+   dra-mig-ocp.rst
    clean-up.rst
    mirror-gpu-ocp-disconnected.rst
    deploy-gpu-ocp-ipv6.rst
