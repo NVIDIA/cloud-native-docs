@@ -427,42 +427,76 @@
                   
   <section id="known-issues">
 <span id="openshift-known-issues"></span><h1>Known Issues<a class="headerlink" href="#known-issues" title="Permalink to this headline">#</a></h1>
-<p>The following issues apply to NVIDIA GPU Operator 26.7.x on Red Hat OpenShift Container Platform.</p>
-<section id="oc-mirror-fails-to-mirror-the-gpu-operator-bundle-to-red-hat-quay">
-<span id="openshift-known-issues-oc-mirror-quay"></span><h2><code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> fails to mirror the GPU Operator bundle to Red Hat Quay<a class="headerlink" href="#oc-mirror-fails-to-mirror-the-gpu-operator-bundle-to-red-hat-quay" title="Permalink to this headline">#</a></h2>
-<p>When <code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> mirrors the GPU Operator catalog to a Red Hat Quay registry, copying two images in the Operator bundle fails with the following error:</p>
-<div class="highlight-output notranslate"><div class="highlight"><pre><span></span><span class="go">[ERROR] : [Worker] error mirroring image docker://nvcr.io/nvidia/cloud-native/&lt;image&gt;@sha256:...</span>
-<span class="go">error: Manifest list must be converted to type &quot;application/vnd.docker.distribution.manifest.list.v2+json&quot;</span>
+<p>This page describes issues that affect NVIDIA GPU Operator 26.7.x on Red Hat OpenShift Container Platform.
+Each issue lists the clusters that it affects, the symptom, and the steps to resolve it.</p>
+<div class="pst-scrollable-table-container"><table class="table">
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="row-odd"><th class="head"><p>Issue</p></th>
+<th class="head"><p>Affected clusters</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p><a class="reference internal" href="#openshift-known-issues-ocp5-default-driver"><span class="std std-ref">Driver Pods Fail on RHCOS 10 Nodes</span></a></p></td>
+<td><p>Clusters with RHCOS 10 nodes, including newly installed OpenShift Container Platform 5.0 clusters</p></td>
+</tr>
+<tr class="row-odd"><td><p><a class="reference internal" href="#openshift-known-issues-oc-mirror-quay"><span class="std std-ref">oc-mirror Omits the GPU Operator Bundle When Mirroring to Red Hat Quay</span></a></p></td>
+<td><p>Disconnected clusters that use a Red Hat Quay mirror registry</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<section id="driver-pods-fail-on-rhcos-10-nodes">
+<span id="openshift-known-issues-ocp5-default-driver"></span><h2>Driver Pods Fail on RHCOS 10 Nodes<a class="headerlink" href="#driver-pods-fail-on-rhcos-10-nodes" title="Permalink to this headline">#</a></h2>
+<p>This issue affects clusters with RHCOS 10 nodes.
+Newly installed OpenShift Container Platform 5.0 clusters use RHCOS 10 nodes.
+Clusters that you upgraded from OpenShift Container Platform 4.x keep RHCOS 9 nodes and are not affected.
+On x86_64 nodes, the issue also affects clusters that set the driver version to 595.91.07, 610.57.04, or 580.173.02.</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">nvidia-driver-daemonset</span></code> pods on GPU nodes fail to start.
+On x86_64 nodes, the pod log contains the following error:</p>
+<div class="highlight-output notranslate"><div class="highlight"><pre><span></span><span class="go">Fast path not detected: building driver and modules</span>
+<span class="go">cp: cannot stat &#39;/usr/bin/unzboot&#39;: No such file or directory</span>
+</pre></div>
+</div>
+<p>To resolve the issue, set the driver version in the cluster policy:</p>
+<ol class="arabic">
+<li><p>Set <code class="docutils literal notranslate"><span class="pre">spec.driver.version</span></code> to <code class="docutils literal notranslate"><span class="pre">595.112.07</span></code>:</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">driver</span><span class="p">:</span><span class="w"></span>
+<span class="w">  </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nvcr.io/nvidia</span><span class="w"></span>
+<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">driver</span><span class="w"></span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;595.112.07&quot;</span><span class="w"></span>
+</pre></div>
+</div>
+<p>The Operator deploys the <code class="docutils literal notranslate"><span class="pre">595.112.07-rhel10</span></code> image on RHCOS 10 nodes.</p>
+</li>
+<li><p>Verify that the driver daemon set uses the RHEL 10 image:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc -n nvidia-gpu-operator get ds -o custom-columns<span class="o">=</span>NAME:.metadata.name,IMAGE:.spec.template.spec.containers<span class="o">[</span><span class="m">0</span><span class="o">]</span>.image
+</pre></div>
+</div>
+<p><em>Partial Output</em></p>
+<div class="highlight-output notranslate"><div class="highlight"><pre><span></span><span class="go">NAME                                       IMAGE</span>
+<span class="go">nvidia-driver-daemonset-10.2.20261015-0    nvcr.io/nvidia/driver:595.112.07-rhel10</span>
+</pre></div>
+</div>
+</li>
+</ol>
+</section>
+<section id="oc-mirror-omits-the-gpu-operator-bundle-when-mirroring-to-red-hat-quay">
+<span id="openshift-known-issues-oc-mirror-quay"></span><h2><code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> Omits the GPU Operator Bundle When Mirroring to Red Hat Quay<a class="headerlink" href="#oc-mirror-omits-the-gpu-operator-bundle-when-mirroring-to-red-hat-quay" title="Permalink to this headline">#</a></h2>
+<p>This issue affects disconnected clusters that use a Red Hat Quay mirror registry.</p>
+<p><code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> reports the following error and omits the GPU Operator bundle from the mirrored catalog:</p>
+<div class="highlight-output notranslate"><div class="highlight"><pre><span></span><span class="go">error: Manifest list must be converted to type &quot;application/vnd.docker.distribution.manifest.list.v2+json&quot;</span>
 <span class="go">to be written to destination, but we cannot modify it: &quot;Instructed to preserve digests&quot;</span>
 </pre></div>
 </div>
-<p><code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> then omits the GPU Operator bundle from the mirror because one of the related images in the bundle failed to mirror.
-The mirrored catalog does not contain an installable GPU Operator.</p>
-<p>Two different manifest inconsistencies cause this failure:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">dra-driver-nvidia-gpu</span></code> uses the Docker Schema2 manifest format with an uncompressed layer.
-The Docker Schema2 specification defines no uncompressed layer media type, so every Red Hat Quay version rejects it.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">gdrdrv</span></code>’s OCI image index references Docker Schema2 child manifests.
-Red Hat Quay releases before 3.16.7 and 3.17.0 reject this combination.
-Red Hat Quay 3.17.0 introduced a fix for this as <a class="reference external" href="https://issues.redhat.com/browse/PROJQUAY-11689">PROJQUAY-11689</a>, documented in the <a class="reference external" href="https://docs.redhat.com/en/documentation/red_hat_quay/3.17/html/red_hat_quay_release_notes/release-notes-317">Red Hat Quay 3.17 release notes</a>.
-Red Hat Quay 3.16.7 backports the same fix as <a class="reference external" href="https://issues.redhat.com/browse/PROJQUAY-11694">PROJQUAY-11694</a>.
-No earlier release line, including 3.15 and 3.14, received this backport.</p></li>
-</ul>
-<p>Clusters that use the DRA Driver for NVIDIA GPUs have no workaround, because every Red Hat Quay version rejects the uncompressed layer in <code class="docutils literal notranslate"><span class="pre">dra-driver-nvidia-gpu</span></code>.
-The procedure on this page blocks the DRA driver image, so the DRA driver pods cannot start in the disconnected cluster.</p>
-<section id="affected-images">
-<h3>Affected images<a class="headerlink" href="#affected-images" title="Permalink to this headline">#</a></h3>
-<p>The GPU Operator bundle lists the following images that fail to mirror to Red Hat Quay:</p>
-<ul class="simple">
-<li><p><code class="docutils literal notranslate"><span class="pre">nvcr.io/nvidia/dra-driver-nvidia-gpu:v0.5.1</span></code></p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">nvcr.io/nvidia/cloud-native/gdrdrv:v2.6-rhel9.6</span></code></p></li>
-</ul>
-</section>
-<section id="mirror-the-operator-bundle">
-<h3>Mirror the Operator bundle<a class="headerlink" href="#mirror-the-operator-bundle" title="Permalink to this headline">#</a></h3>
-<p>The procedure blocks the two affected images so that <code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> mirrors the rest of the GPU Operator bundle.</p>
+<p>To mirror the GPU Operator bundle, block the images that Red Hat Quay rejects and mirror the replacement images:</p>
 <ol class="arabic">
-<li><p>Add the <code class="docutils literal notranslate"><span class="pre">blockedImages</span></code> entries to the <code class="docutils literal notranslate"><span class="pre">mirror</span></code> section of the <code class="docutils literal notranslate"><span class="pre">ImageSetConfiguration</span></code> file:</p>
+<li><p>Add <code class="docutils literal notranslate"><span class="pre">blockedImages</span></code> entries to the <code class="docutils literal notranslate"><span class="pre">mirror</span></code> section of the <code class="docutils literal notranslate"><span class="pre">ImageSetConfiguration</span></code> file.
+Always block the DRA driver image.
+Block the <code class="docutils literal notranslate"><span class="pre">gdrdrv</span></code> image only if Red Hat Quay is earlier than 3.16.7.</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">apiVersion</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mirror.openshift.io/v2alpha1</span><span class="w"></span>
 <span class="nt">kind</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ImageSetConfiguration</span><span class="w"></span>
 <span class="nt">mirror</span><span class="p">:</span><span class="w"></span>
@@ -475,85 +509,46 @@ The procedure on this page blocks the DRA driver image, so the DRA driver pods c
 </span><span class="hll"><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="s">&#39;nvcr[.]io/nvidia/cloud-native/gdrdrv@sha256:eef1b6663d78555f0e5c49c156196b67e8a3008bc22aaa02b03dad53887ee0f1&#39;</span><span class="w"></span>
 </span></pre></div>
 </div>
-<div class="admonition tip">
-<p class="admonition-title">Tip</p>
-<p>If the mirror registry runs Red Hat Quay 3.16.7, 3.17.0, or later, remove the <code class="docutils literal notranslate"><span class="pre">gdrdrv</span></code> entry from <code class="docutils literal notranslate"><span class="pre">blockedImages</span></code>.</p>
-</div>
 </li>
-<li><p>Rerun the <code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> command with the updated <code class="docutils literal notranslate"><span class="pre">ImageSetConfiguration</span></code> file.</p></li>
-<li><p>Apply the generated <code class="docutils literal notranslate"><span class="pre">ImageDigestMirrorSet</span></code> and <code class="docutils literal notranslate"><span class="pre">CatalogSource</span></code> resources from the <code class="docutils literal notranslate"><span class="pre">working-dir/cluster-resources</span></code> directory:</p>
+<li><p>Run the <code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> command with the updated <code class="docutils literal notranslate"><span class="pre">ImageSetConfiguration</span></code> file.</p></li>
+<li><p>Apply the generated <code class="docutils literal notranslate"><span class="pre">ImageDigestMirrorSet</span></code> and <code class="docutils literal notranslate"><span class="pre">CatalogSource</span></code> resources:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc apply -f &lt;workspace&gt;/working-dir/cluster-resources/idms-oc-mirror.yaml
 <span class="gp">$ </span>oc apply -f &lt;workspace&gt;/working-dir/cluster-resources/cs-&lt;catalog&gt;.yaml
 </pre></div>
 </div>
 </li>
+<li><p>If the cluster uses the DRA driver, mirror the upstream DRA driver image:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc image mirror registry.k8s.io/dra-driver-nvidia/dra-driver-nvidia-gpu:v0.5.1 &lt;mirror-registry&gt;/&lt;repository&gt;/dra-driver-nvidia-gpu:v0.5.1
+</pre></div>
+</div>
+</li>
+<li><p>If the cluster has RHCOS 10 nodes, mirror the RHEL 10 driver image:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc image mirror nvcr.io/nvidia/driver:595.112.07-rhel10 &lt;mirror-registry&gt;/&lt;repository&gt;/driver:595.112.07-rhel10
+</pre></div>
+</div>
+</li>
 <li><p>Install the GPU Operator from the mirrored catalog.</p></li>
-</ol>
-</section>
-<section id="check-an-image-for-manifest-problems">
-<h3>Check an image for manifest problems<a class="headerlink" href="#check-an-image-for-manifest-problems" title="Permalink to this headline">#</a></h3>
-<p>To check an image that fails to mirror, use <code class="docutils literal notranslate"><span class="pre">skopeo</span></code> to inspect the image manifests.</p>
-<ol class="arabic">
-<li><p>Display the media type of the top-level manifest:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>skopeo inspect --raw docker://&lt;image-reference&gt; <span class="p">|</span> jq -r .mediaType
+<li><p>If the cluster uses the DRA driver, set the <code class="docutils literal notranslate"><span class="pre">spec.draDriver</span></code> fields of the <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> custom resource to the mirrored image.
+Keep the other fields in <code class="docutils literal notranslate"><span class="pre">spec.draDriver</span></code>.</p>
+<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">spec</span><span class="p">:</span><span class="w"></span>
+<span class="w">  </span><span class="nt">draDriver</span><span class="p">:</span><span class="w"></span>
+<span class="w">    </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;mirror-registry&gt;/&lt;repository&gt;</span><span class="w"></span>
+<span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dra-driver-nvidia-gpu</span><span class="w"></span>
+<span class="w">    </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">v0.5.1</span><span class="w"></span>
 </pre></div>
 </div>
+<p>For more information about the <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> custom resource, refer to <a class="reference internal" href="dra-gpu-ocp.html#dra-gpu-ocp"><span class="std std-ref">Installing the NVIDIA GPU Operator with DRA on OpenShift</span></a>.</p>
 </li>
-<li><p>If the media type is <code class="docutils literal notranslate"><span class="pre">application/vnd.oci.image.index.v1+json</span></code>, display the media types of the per-architecture manifests:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>skopeo inspect --raw docker://&lt;image-reference&gt; <span class="p">|</span> jq <span class="s1">&#39;.manifests[] | {platform, mediaType, digest}&#39;</span>
-</pre></div>
-</div>
-<p>A per-architecture media type of <code class="docutils literal notranslate"><span class="pre">application/vnd.docker.distribution.manifest.v2+json</span></code> does not match the OCI image index.</p>
-</li>
-<li><p>Display the layer media types of a per-architecture manifest:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>skopeo inspect --raw docker://&lt;image-reference&gt;@&lt;manifest-digest&gt; <span class="p">|</span> jq -r <span class="s1">&#39;.layers[].mediaType&#39;</span>
-</pre></div>
-</div>
-<p>A layer media type that does not end in <code class="docutils literal notranslate"><span class="pre">gzip</span></code> or <code class="docutils literal notranslate"><span class="pre">zstd</span></code>, such as <code class="docutils literal notranslate"><span class="pre">application/vnd.oci.image.layer.v1.tar</span></code>, identifies an uncompressed layer.</p>
-<p>An uncompressed layer under an OCI image manifest, <code class="docutils literal notranslate"><span class="pre">application/vnd.oci.image.layer.v1.tar</span></code>, mirrors without a problem.
-The OCI Image Specification defines this media type.
-An uncompressed layer under a Docker Schema2 manifest, <code class="docutils literal notranslate"><span class="pre">application/vnd.docker.image.rootfs.diff.tar</span></code>, does not mirror.
-The Docker Image Manifest V2, Schema 2 specification defines no uncompressed layer media type, so registries reject it.</p>
-</li>
-</ol>
-<p>To report an affected image that this page does not list, add the image reference and the <code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> error output to <a class="reference external" href="https://github.com/NVIDIA/gpu-operator/issues/3166">NVIDIA/gpu-operator#3166</a>.</p>
-</section>
-</section>
-<section id="default-driver-container-fails-on-newly-installed-openshift-container-platform-5-0-clusters">
-<span id="openshift-known-issues-ocp5-default-driver"></span><h2>Default driver container fails on newly installed OpenShift Container Platform 5.0 clusters<a class="headerlink" href="#default-driver-container-fails-on-newly-installed-openshift-container-platform-5-0-clusters" title="Permalink to this headline">#</a></h2>
-<p>When you install the GPU Operator with the default cluster policy on a newly installed OpenShift Container Platform 5.0 cluster, the <code class="docutils literal notranslate"><span class="pre">nvidia-driver-daemonset</span></code> pods fail on the GPU nodes.</p>
-<p>Newly installed clusters use RHCOS 10 nodes. A cluster that you upgraded from OpenShift 4.x keeps RHCOS 9 nodes and is not affected.</p>
-<p>The GPU Operator bundle pins the default driver container image by digest. The image is based on RHEL 9. The Operator uses a digest-pinned driver image as-is, without per-node operating system tag resolution. The RHEL 9 driver container therefore runs on RHCOS 10 nodes and fails to load kernel modules.</p>
-<section id="specify-the-driver-version-in-the-cluster-policy">
-<h3>Specify the driver version in the cluster policy<a class="headerlink" href="#specify-the-driver-version-in-the-cluster-policy" title="Permalink to this headline">#</a></h3>
-<ol class="arabic">
-<li><p>Set <code class="docutils literal notranslate"><span class="pre">spec.driver.version</span></code> in the cluster policy to a floating driver version, such as <code class="docutils literal notranslate"><span class="pre">595.91.07</span></code>. The Operator resolves the operating-system tag for each node and deploys <code class="docutils literal notranslate"><span class="pre">595.91.07-rhel10</span></code> on RHCOS 10 nodes:</p>
+<li><p>If the cluster has RHCOS 10 nodes, set the driver fields of the cluster policy to the mirrored image:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">driver</span><span class="p">:</span><span class="w"></span>
-<span class="w">  </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nvcr.io/nvidia</span><span class="w"></span>
+<span class="w">  </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">&lt;mirror-registry&gt;/&lt;repository&gt;</span><span class="w"></span>
 <span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">driver</span><span class="w"></span>
-<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;595.91.07&quot;</span><span class="w"></span>
-</pre></div>
-</div>
-<p>Alternatively, set the field to the RHEL 10 driver image digest for driver version <code class="docutils literal notranslate"><span class="pre">595.91.07</span></code>:</p>
-<div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">driver</span><span class="p">:</span><span class="w"></span>
-<span class="w">  </span><span class="nt">repository</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">nvcr.io/nvidia</span><span class="w"></span>
-<span class="w">  </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">driver</span><span class="w"></span>
-<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;sha256:52b984c00817b08dcf5a0ed50dbba7b9f4d779614bde486a3483a4fb61dea3e5&quot;</span><span class="w"></span>
-</pre></div>
-</div>
-</li>
-<li><p>Verify that the driver daemon set uses the RHEL 10 image:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc -n nvidia-gpu-operator get ds -o custom-columns<span class="o">=</span>NAME:.metadata.name,IMAGE:.spec.template.spec.containers<span class="o">[</span><span class="m">0</span><span class="o">]</span>.image
-</pre></div>
-</div>
-<p><em>Partial Output</em></p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">NAME                                       IMAGE</span>
-<span class="go">nvidia-driver-daemonset-10.2.20261015-0    nvcr.io/nvidia/driver:595.91.07-rhel10</span>
+<span class="w">  </span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">&quot;595.112.07&quot;</span><span class="w"></span>
 </pre></div>
 </div>
 </li>
 </ol>
-</section>
+<p>If another image fails to mirror, add the image reference and the <code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> error output to <a class="reference external" href="https://github.com/NVIDIA/gpu-operator/issues/3166">NVIDIA/gpu-operator#3166</a>.</p>
 </section>
 </section>
 
@@ -606,16 +601,8 @@ The Docker Image Manifest V2, Schema 2 specification defines no uncompressed lay
   </div>
   <nav id="pst-page-toc-nav" class="page-toc" aria-labelledby="pst-page-navigation-heading-2">
     <ul class="pst-show_toc_level nav section-nav flex-column">
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#oc-mirror-fails-to-mirror-the-gpu-operator-bundle-to-red-hat-quay"><code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> fails to mirror the GPU Operator bundle to Red Hat Quay</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#affected-images">Affected images</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#mirror-the-operator-bundle">Mirror the Operator bundle</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#check-an-image-for-manifest-problems">Check an image for manifest problems</a></li>
-</ul>
-</li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#default-driver-container-fails-on-newly-installed-openshift-container-platform-5-0-clusters">Default driver container fails on newly installed OpenShift Container Platform 5.0 clusters</a><ul class="nav section-nav flex-column">
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#specify-the-driver-version-in-the-cluster-policy">Specify the driver version in the cluster policy</a></li>
-</ul>
-</li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#driver-pods-fail-on-rhcos-10-nodes">Driver Pods Fail on RHCOS 10 Nodes</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#oc-mirror-omits-the-gpu-operator-bundle-when-mirroring-to-red-hat-quay"><code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code> Omits the GPU Operator Bundle When Mirroring to Red Hat Quay</a></li>
 </ul>
   </nav></div>
 
