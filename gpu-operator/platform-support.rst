@@ -39,6 +39,15 @@ The following NVIDIA data center GPUs are supported on x86 based platforms:
 
 .. tab-set::
 
+  .. tab-item:: R-series Products
+     :selected:
+
+     +-------------------------+------------------------+-------+
+     | Product                 | Architecture           | Notes |
+     +=========================+========================+=======+
+     | NVIDIA Vera Rubin NVL72 | NVIDIA Rubin           |       |
+     +-------------------------+------------------------+-------+
+
   .. tab-item:: GH-series Products
 
 
@@ -54,7 +63,6 @@ The following NVIDIA data center GPUs are supported on x86 based platforms:
           -
 
   .. tab-item:: A, H and L-series Products
-     :selected:
 
      +-------------------------+---------------------------+-------+
      | Product                 | Architecture              | Notes |
