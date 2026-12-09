@@ -173,6 +173,10 @@ Post-Release Documentation Updates
 * Added NVIDIA Vera Rubin NVL72 to the :ref:`Supported NVIDIA GPUs and Systems` table on the Platform Support page.
 * Added 620.70.06 to the supported driver versions in the :ref:`operator-component-matrix`.
 * Added containerd 2.4 to the :ref:`supported-container-runtimes`.
+* Clarified how to use the ``-rhel9`` image tag suffix for conventional driver, vGPU guest driver, and vGPU Manager images on OpenShift 4.19 through 4.22.
+  The vGPU Manager build examples previously set ``OS_TAG`` to ``rhel9.6`` for OpenShift 4.19 through 4.21 and ``rhel9.8`` for OpenShift 4.22.
+  The build instructions now use ``OS_TAG=rhel9`` for all four releases.
+  Refer to :external+ocp:doc:`steps-overview`, :external+ocp:doc:`nvaie-with-ocp`, and :external+ocp:doc:`openshift-virtualization`.
 
 ----
 

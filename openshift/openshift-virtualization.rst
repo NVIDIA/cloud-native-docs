@@ -279,51 +279,29 @@ Use the following steps to build the vGPU Manager container and push it to a pri
       $ git clone https://github.com/NVIDIA/gpu-driver-container.git
       $ cd gpu-driver-container
 
-#. Copy the NVIDIA vGPU manager from your extracted ZIP file to the operating system version you want to build the image for:
-   * We use RHEL 8 as an example.
-
-   Copy ``<local-driver-download-directory>/\*-vgpu-kvm.run`` to ``vgpu-manager/rhel8/``.
+#. Copy the NVIDIA vGPU Manager installer from your extracted ZIP file to the RHEL 9 build context.
 
    .. code-block:: console
 
-      $ cp <local-driver-download-directory>/*-vgpu-kvm.run vgpu-manager/rhel8/
+      $ cp <local-driver-download-directory>/*-vgpu-kvm.run vgpu-manager/rhel9/
 
 #. Set the following environment variables.
 
    * ``PRIVATE_REGISTRY`` - Name of the private registry used to store the driver image.
    * ``VGPU_HOST_DRIVER_VERSION`` - The NVIDIA vGPU Manager version downloaded from the NVIDIA Software Portal.
-   * ``OS_TAG`` - This must match the Guest OS version.
+   * ``OS_TAG`` - The operating system suffix that the GPU Operator appends to the vGPU Manager version.
+     Set it to ``rhel9`` for OpenShift 4.19 through 4.22 or ``rhcos4.18`` for OpenShift 4.18.
 
-.. note::
-   The driver container image tag suffix varies by OpenShift release.
-   Refer to `OpenShift Container Platform 4.19 Release Notes section 1.4.5 <https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/release_notes/ocp-4-19-release-notes#ocp-4-19-rhcos-split-layers_release-notes>`_,
-   `RHEL Versions Utilized by RHEL CoreOS and OCP <https://access.redhat.com/articles/6907891>`_,
-   and `Split RHCOS into layers: /etc/os-release <https://github.com/openshift/enhancements/blob/master/enhancements/rhcos/split-rhcos-into-layers.md#etcos-release>`_
-   for more information.
-
-
-   For Red Hat OpenShift 4.18, specify ``rhcos4.18``.
+   For example, on OpenShift 4.19 through 4.22:
 
    .. code-block:: console
 
-         $ export PRIVATE_REGISTRY=my/private/registry VGPU_HOST_DRIVER_VERSION=580.82.07 OS_TAG=rhcos4.18
+      $ export PRIVATE_REGISTRY=my/private/registry VGPU_HOST_DRIVER_VERSION=580.82.07 OS_TAG=rhel9
 
-   For OpenShift 4.19 through 4.21, specify ``rhel9.6``.
+   .. note::
 
-   .. code-block:: console
-
-      $ export PRIVATE_REGISTRY=my/private/registry VGPU_HOST_DRIVER_VERSION=580.82.07 OS_TAG=rhel9.6
-
-   For OpenShift 4.22, specify ``rhel9.8``.
-
-   .. code-block:: console
-
-      $ export PRIVATE_REGISTRY=my/private/registry VGPU_HOST_DRIVER_VERSION=580.82.07 OS_TAG=rhel9.8
-
-.. note::
-
-   The recommended registry to use is the Integrated OpenShift Container Platform registry.
-   For more information about the registry, refer to `Accessing the registry <https://docs.openshift.com/container-platform/latest/registry/accessing-the-registry.html>`_.
+      The recommended registry to use is the Integrated OpenShift Container Platform registry.
+      For more information about the registry, refer to `Accessing the registry <https://docs.openshift.com/container-platform/latest/registry/accessing-the-registry.html>`_.
 
 #. Build the NVIDIA vGPU Manager image.
 
