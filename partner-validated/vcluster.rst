@@ -18,6 +18,7 @@ vCluster runs the control plane in one of the following ways:
 
 * As pods on an existing Kubernetes cluster, which is called the control plane cluster.
 * Directly on bare metal servers or virtual machines with vCluster Standalone, without another Kubernetes cluster.
+* In Docker containers with vind, for local development and CI pipelines.
 
 With private nodes, the worker nodes that join a cluster are dedicated to that cluster.
 The cluster owns the GPU software stack on its nodes.
