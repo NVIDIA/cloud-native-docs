@@ -14,13 +14,13 @@ Cluster types include managed Kubernetes, Slurm, and Ray.
 This page covers the Kubernetes clusters that vCluster provisions.
 
 Each cluster has its own Kubernetes control plane.
-vCluster runs the control plane in one of the following ways:
+In production, vCluster runs the control plane in one of the following ways:
 
 * As pods on an existing Kubernetes cluster, which is called the control plane cluster.
 * Directly on bare metal servers or virtual machines with vCluster Standalone, without another Kubernetes cluster.
-* In Docker containers with vind, for local development and CI pipelines.
 
 With private nodes, the worker nodes that join a cluster are dedicated to that cluster.
+With vCluster Standalone, worker nodes are always private nodes.
 The cluster owns the GPU software stack on its nodes.
 You install the NVIDIA GPU Operator in the cluster with Helm, the same way that you install it on upstream Kubernetes.
 Each tenant can run its own version of the GPU Operator and its operands without affecting other tenants.
