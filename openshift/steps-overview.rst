@@ -16,16 +16,14 @@ Installation and Upgrade Overview on OpenShift
    Update your OCP cluster to version `4.18.24` or later, which includes a fix for the issue.
    Refer to `NVIDIA GPU Operator Validator Pod Error <https://access.redhat.com/solutions/7131271>`_ in the Red Hat Knowledgebase for more information.
 
-.. note:: The driver container image tag suffix varies by OpenShift release.
+.. note::
 
-   - OCP 4.18 uses the suffix ``-rhcos4.18``.
-   - OCP 4.19 through 4.21 use the suffix ``-rhel9.6``.
-   - OCP 4.22 uses the suffix ``-rhel9.8``.
+   On OpenShift 4.19 through 4.22, use the ``-rhel9`` suffix for conventional driver container image tags.
+   The Operator appends the operating system suffix to the configured driver version.
+   For example, setting ``spec.driver.version`` to ``580.196.11`` in a ``ClusterPolicy`` produces the tag ``580.196.11-rhel9`` on these OpenShift releases.
+   On OpenShift 4.18, the Operator appends ``-rhcos4.18``.
 
-   Refer to `OpenShift Container Platform 4.19 Release Notes section 1.4.5 <https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/release_notes/ocp-4-19-release-notes#ocp-4-19-rhcos-split-layers_release-notes>`_,
-   `RHEL Versions Utilized by RHEL CoreOS and OCP <https://access.redhat.com/articles/6907891>`_,
-   and `Split RHCOS into layers: /etc/os-release <https://github.com/openshift/enhancements/blob/master/enhancements/rhcos/split-rhcos-into-layers.md#etcos-release>`_
-   for more information.
+   For NVIDIA AI Enterprise vGPU guest driver images, refer to :doc:`nvaie-with-ocp`.
 
 ****************
 High-Level Steps
