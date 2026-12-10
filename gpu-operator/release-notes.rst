@@ -124,6 +124,16 @@ Known Issues
   To work around this issue, reboot the node after the driver pod with the new driver version starts.
   Alternatively, remain on an older driver version.
 
+* On RHEL 8, RHEL 9, and OpenShift 4.19 through 4.22 nodes, the Operator requests the vGPU guest driver image with a major-version operating system tag, such as ``<driver-version>-rhel9``.
+  vGPU guest driver images earlier than 580.178.04 have only minor-version tags, such as ``<driver-version>-rhel9.6``.
+  For these images, the driver daemon set pods enter ``ImagePullBackOff``, the image pull reports ``manifest unknown``, and the cluster policy does not become ready.
+
+  To work around this issue, use one of the following methods:
+
+  - Use vGPU guest driver 580.178.04 or later.
+  - Set ``spec.driver.version`` to ``sha256:<digest>``, using the digest of the guest driver image that you prefer.
+    The Operator pulls the image by digest and does not append a suffix.
+
 .. _v26.7.3-driver-manager-override:
 
 * The default values use the same driver and driver manager container versions as the previous releases.
@@ -177,6 +187,8 @@ Post-Release Documentation Updates
   The vGPU Manager build examples previously set ``OS_TAG`` to ``rhel9.6`` for OpenShift 4.19 through 4.21 and ``rhel9.8`` for OpenShift 4.22.
   The build instructions now use ``OS_TAG=rhel9`` for all four releases.
   Refer to :external+ocp:doc:`steps-overview`, :external+ocp:doc:`nvaie-with-ocp`, and :external+ocp:doc:`openshift-virtualization`.
+
+* Added a known issue for vGPU guest driver images on OpenShift 4.19 through 4.22.
 
 ----
 
