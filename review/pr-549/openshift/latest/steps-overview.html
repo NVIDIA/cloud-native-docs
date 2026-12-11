@@ -77,7 +77,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="None"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 24, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 11, 2026"/>
   
     
     <script src="_static/searchtools.js"></script>
@@ -436,16 +436,11 @@ Refer to <a class="reference external" href="https://access.redhat.com/solutions
 </div>
 <div class="admonition note">
 <p class="admonition-title">Note</p>
-<p>The driver container image tag suffix varies by OpenShift release.</p>
-<ul class="simple">
-<li><p>OCP 4.18 uses the suffix <code class="docutils literal notranslate"><span class="pre">-rhcos4.18</span></code>.</p></li>
-<li><p>OCP 4.19 through 4.21 use the suffix <code class="docutils literal notranslate"><span class="pre">-rhel9.6</span></code>.</p></li>
-<li><p>OCP 4.22 uses the suffix <code class="docutils literal notranslate"><span class="pre">-rhel9.8</span></code>.</p></li>
-</ul>
-<p>Refer to <a class="reference external" href="https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/release_notes/ocp-4-19-release-notes#ocp-4-19-rhcos-split-layers_release-notes">OpenShift Container Platform 4.19 Release Notes section 1.4.5</a>,
-<a class="reference external" href="https://access.redhat.com/articles/6907891">RHEL Versions Utilized by RHEL CoreOS and OCP</a>,
-and <a class="reference external" href="https://github.com/openshift/enhancements/blob/master/enhancements/rhcos/split-rhcos-into-layers.md#etcos-release">Split RHCOS into layers: /etc/os-release</a>
-for more information.</p>
+<p>On OpenShift 4.19 through 4.22, use the <code class="docutils literal notranslate"><span class="pre">-rhel9</span></code> suffix for conventional driver container image tags.
+The Operator appends the operating system suffix to the configured driver version.
+For example, setting <code class="docutils literal notranslate"><span class="pre">spec.driver.version</span></code> to <code class="docutils literal notranslate"><span class="pre">580.196.11</span></code> in a <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> produces the tag <code class="docutils literal notranslate"><span class="pre">580.196.11-rhel9</span></code> on these OpenShift releases.
+On OpenShift 4.18, the Operator appends <code class="docutils literal notranslate"><span class="pre">-rhcos4.18</span></code>.</p>
+<p>For NVIDIA AI Enterprise vGPU guest driver images, refer to <a class="reference internal" href="nvaie-with-ocp.html"><span class="doc">NVIDIA AI Enterprise with OpenShift</span></a>.</p>
 </div>
 <section id="high-level-steps">
 <h2>High-Level Steps<a class="headerlink" href="#high-level-steps" title="Permalink to this headline">#</a></h2>

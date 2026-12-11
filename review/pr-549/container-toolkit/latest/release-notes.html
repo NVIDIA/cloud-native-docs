@@ -77,7 +77,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="None"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 24, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 11, 2026"/>
   
     
     <script src="_static/searchtools.js"></script>
@@ -433,6 +433,14 @@ Generated CDI specifications no longer include the <code class="docutils literal
 The NVIDIA Container Runtime still prevents volume-mount device requests from adding GPUs in addition to the GPUs that CDI selects.
 If you generated a CDI specification manually, regenerate the specification after you upgrade.
 For more information, refer to <a class="reference external" href="https://github.com/NVIDIA/nvidia-container-toolkit/pull/2236">PR #2236</a> and <a class="reference external" href="https://github.com/NVIDIA/nvidia-container-toolkit/issues/2226">issue #2226</a>.</p></li>
+<li><p>Fixed an issue where the nvidia-cdi-refresh service failed to generate the CDI specification at boot when the <code class="docutils literal notranslate"><span class="pre">NVreg_DeviceFileGID</span></code> driver parameter sets a non-zero group.
+SUSE driver packages are an example of this configuration.
+The service now has the <code class="docutils literal notranslate"><span class="pre">CAP_CHOWN</span></code> capability and can assign device nodes to the configured group.
+Upgrading the toolkit starts the service and generates the CDI specification.
+For more information, refer to ⁠<a class="reference external" href="https://github.com/NVIDIA/nvidia-container-toolkit/issues/2210">issue #2210</a>.</p></li>
+<li><p>Fixed device node selection in CSV-mode CDI specifications on IGX systems that have both an integrated GPU and a discrete GPU.
+The toolkit now gets the device minor number of the integrated GPU from NVML instead of assuming minor number <code class="docutils literal notranslate"><span class="pre">0</span></code>.
+For more information, refer to ⁠<a class="reference external" href="https://github.com/NVIDIA/nvidia-container-toolkit/pull/2237">PR #2237</a>.</p></li>
 </ul>
 </section>
 <section id="included-packages">
