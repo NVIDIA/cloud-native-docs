@@ -126,8 +126,12 @@ Known Issues
 
 .. _v26.7.3-driver-manager-override:
 
-* The default values use the same driver and driver manager container versions as the previous releases.
-  These defaults prevent a disruptive driver upgrade.
+* The default driver and driver manager versions are unchanged from GPU Operator 26.7.1 and 26.7.2.
+  Upgrading from those releases avoids a disruptive driver reinstallation when both versions remain unchanged
+  Upgrading from 26.7.0 with the default values updates the driver manager and triggers a disruptive driver reinstallation.
+  This disruption occurs even though the NVIDIA driver version is unchanged.
+  Refer to the :ref:`known issue for upgrades from 26.7.0 <v26.7.1-driver-manager-upgrade>`.
+
   However, the following deployments need NVIDIA Driver Manager for Kubernetes v0.13.0:
 
   - Clusters that use the DRA Driver for NVIDIA GPUs.
@@ -165,6 +169,7 @@ Known Issues
 Post-Release Documentation Updates
 ----------------------------------
 
+* Added the :ref:`known issue for upgrades from 26.7.0 <v26.7.1-driver-manager-upgrade>` to the :ref:`known issues` section.
 * Added 580.196.11, 595.112.13, and 620.70.10 to the supported driver versions in the :ref:`operator-component-matrix`.
   The 580.196.11 and 595.112.13 drivers include security fixes.
   The 620.70.10 driver adds support for NVIDIA Vera Rubin NVL72.
@@ -515,6 +520,16 @@ Fixed Issues
 Known Issues
 ------------
 
+.. _v26.7.1-driver-manager-upgrade:
+
+* Upgrading to 26.7.1 triggers a disruptive driver reinstallation even when the NVIDIA driver version is unchanged.
+  The bundled NVIDIA Driver Manager for Kubernetes version changes from v0.12.0 to v0.12.1.
+  Changing the driver manager image triggers a :ref:`driver upgrade <gpu-driver-upgrades>` on each node and can evict GPU workloads.
+  This issue also affects upgrades directly from 26.7.0 to 26.7.2 or 26.7.3.
+
+  Plan for GPU workload disruption when upgrading from 26.7.0.
+  Refer to `GPU Operator issue #3135 <https://github.com/NVIDIA/gpu-operator/issues/3135>`__.
+
 * On nodes with NVIDIA H100 GPUs, upgrading the driver from 595.91.07 to 615.71.09 without rebooting or resetting the GPUs can prevent subsequent MIG reconfiguration.
   Deleting a MIG GPU instance fails with ``NVML ERROR_UNKNOWN``, and the driver logs Xid 119.
 
@@ -569,6 +584,7 @@ Known Issues
 Post-Release Documentation Updates
 ----------------------------------
 
+* Added the :ref:`known issue for upgrades from 26.7.0 <v26.7.1-driver-manager-upgrade>` to the :ref:`known issues` section.
 * Updated :doc:`gpu-operator-rdma` to clarify the DMA-BUF and ``nvidia-peermem`` requirements and installation steps, correct the MacVLAN verification example, and scope the GDS guidance to remote storage over RDMA.
 
 ----
