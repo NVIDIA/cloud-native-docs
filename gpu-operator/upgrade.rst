@@ -33,6 +33,33 @@ Prerequisites
 
      $ kubectl label --overwrite ns gpu-operator pod-security.kubernetes.io/enforce=privileged
 
+- If CDI is enabled, review any ``DEVICE_LIST_STRATEGY`` override in ``devicePlugin.env`` before upgrading.
+  Remove legacy overrides to use the Operator's default CDI strategies, or explicitly set the value to ``cdi-cri,cdi-annotations``.
+  The Operator reports an error during cluster policy reconciliation if the override includes neither CDI strategy.
+  Refer to :doc:`cdi` for more information.
+
+- Changing the Driver Manager image triggers a :ref:`driver upgrade <gpu-driver-upgrades>` and can evict GPU workloads even when the NVIDIA driver version is unchanged.
+  Review the target release's known issues in the :doc:`release-notes` before overriding the image.
+
+.. _upgrading-dcgm-and-exporter:
+
+*******************************
+DCGM and DCGM Exporter Versions
+*******************************
+
+Refer to the :ref:`operator-component-matrix` for the default DCGM and DCGM Exporter versions.
+If you override ``dcgm.version`` or ``dcgmExporter.version``, select compatible versions and upgrade both images together.
+DCGM Exporter 4.9.0 requires a DCGM 4.7 or later host engine and cannot start against a standalone DCGM 4.6.x host engine.
+This requirement applies when ``dcgm.enabled=true``, including the default OpenShift configuration, or when the exporter connects to a host engine installed on the node.
+When upgrading a standalone DCGM deployment, the exporter can restart during the transition until you upgrade the host engine.
+
+DCGM Exporter renames the driver-version label from ``DCGM_FI_DRIVER_VERSION`` to ``DCGM_FI_SYSTEM_DRIVER_VERSION``.
+Update dashboards, alerts, and queries that reference the previous label name; filters using that name can return no data after upgrading.
+
+If you roll back these overrides, roll back both images together.
+When rolling back the Operator, also restore compatible DCGM and DCGM Exporter versions.
+Otherwise, OpenShift dashboards and alerts can lose GPU metrics because the older monitoring rules do not recognize the renamed metrics.
+
 
 **********
 Using Helm
@@ -65,7 +92,7 @@ With this procedure, all existing GPU Operator resources are updated inline and 
 
       $ export RELEASE_TAG=${version}
 
-#. Apply the custom resource definitions for the cluster policy and NVIDIA driver:
+#. Apply the custom resource definitions for the cluster policy, NVIDIA driver, and GPU cluster:
 
    .. code-block:: console
 
@@ -75,12 +102,28 @@ With this procedure, all existing GPU Operator resources are updated inline and 
       $ kubectl apply -f \
           https://raw.githubusercontent.com/NVIDIA/gpu-operator/refs/tags/$RELEASE_TAG/deployments/gpu-operator/crds/nvidia.com_nvidiadrivers.yaml
 
+      $ kubectl apply -f \
+          https://raw.githubusercontent.com/NVIDIA/gpu-operator/refs/tags/$RELEASE_TAG/deployments/gpu-operator/crds/nvidia.com_gpuclusters.yaml
+
    *Example Output*
 
    .. code-block:: output
 
       customresourcedefinition.apiextensions.k8s.io/clusterpolicies.nvidia.com configured
       customresourcedefinition.apiextensions.k8s.io/nvidiadrivers.nvidia.com created
+      customresourcedefinition.apiextensions.k8s.io/gpuclusters.nvidia.com created
+
+#. If you use :doc:`DRA Driver for NVIDIA GPUs <dra-intro-install>`, apply the ComputeDomain custom resource definitions:
+
+   .. code-block:: console
+
+      $ kubectl apply -f \
+          https://raw.githubusercontent.com/NVIDIA/gpu-operator/refs/tags/$RELEASE_TAG/deployments/gpu-operator/crds/resource.nvidia.com_computedomains.yaml
+
+      $ kubectl apply -f \
+          https://raw.githubusercontent.com/NVIDIA/gpu-operator/refs/tags/$RELEASE_TAG/deployments/gpu-operator/crds/resource.nvidia.com_computedomaincliques.yaml
+
+   Apply both definitions before upgrading, including when ComputeDomain support is currently disabled.
 
 #. Apply the custom resource definition for Node Feature Discovery:
 
@@ -143,6 +186,12 @@ Starting with GPU Operator v22.09, a ``pre-upgrade`` Helm `hook <https://helm.sh
 
 Starting with GPU Operator v24.9.0, the upgrade CRD Helm hook is enabled by default and runs an upgrade CRD job when you upgrade using Helm.
 
+.. important::
+
+   For a ``GPUCluster`` installation, manually apply the ``computedomains.resource.nvidia.com`` and
+   ``computedomaincliques.resource.nvidia.com`` custom resource definitions by using the commands in Option 1 before you upgrade.
+   The automatic hook upgrades the ``GPUCluster`` custom resource definition but does not upgrade the ComputeDomain custom resource definitions.
+
 #. Specify the Operator release tag in an environment variable:
 
    .. code-block:: console
@@ -197,6 +246,12 @@ The GPU Operator also supports dynamic updates to the ``ClusterPolicy`` CustomRe
    $ kubectl edit clusterpolicy
 
 After the edits are complete, Kubernetes will automatically apply the updates to cluster.
+
+.. note::
+
+   For NVIDIA AI Enterprise vGPU deployments, the ``configMap`` (``configMapName``) for the NLS
+   licensing configuration is **deprecated** and will be removed in a future release. It is recommended to migrate to use Secret based licensing when you upgrade to GPU Operator v25.10.0 or later.
+   Refer to :ref:`updating-nls-secret-based` in the NVIDIA AI Enterprise install guide for details on migrating.
 
 ***************************************
 Additional Controls for Driver Upgrades

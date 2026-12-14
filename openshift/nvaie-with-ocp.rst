@@ -234,19 +234,17 @@ Now create the cluster policy, which is responsible for maintaining policy resou
 
    * **repository**: ``nvcr.io/nvidia/vgpu``
 
-#. Scroll down further to image name and specify the NVIDIA vGPU driver version under the **NVIDIA GPU/vGPU Driver config** section.
+#. In the `NGC Catalog <https://catalog.ngc.nvidia.com/>`_, find the guest driver image for your NVIDIA AI Enterprise release and supported driver version.
+   On OpenShift 4.19 through 4.22, look for the tag ``<driver-version>-rhel9``.
+   On OpenShift 4.18, look for ``<driver-version>-rhcos4.18``.
 
-   .. image:: graphics/createclusterpolicy3.png
+   Under **NVIDIA GPU/vGPU Driver config**, set **image** to the guest driver image name from NGC.
+   Set **version** (``spec.driver.version``) to the driver version from the tag, omitting the operating system suffix.
+   The Operator appends the suffix when it builds the image reference.
 
-   * **version**: 550.90.07-rhcos4.15
-   * **image**: vgpu-guest-driver-5
-
-   The preceding version and image are examples for NVIDIA AI Enterprise 5.
-   Specify the vGPU driver version and image for the appropriate OpenShift Container Platform version.
-
-   * 4.9 is ``vgpu-guest-driver-3-0:525.60.13-rhcos4.9``
-   * 4.10 is ``vgpu-guest-driver-3-0:525.60.13-rhcos4.10``
-   * 4.11 is ``vgpu-guest-driver-3-0:525.60.13-rhcos4.11``
+   If the expected tag is unavailable, find the digest of the guest driver image that supports your OpenShift release in NGC.
+   Set **version** to ``sha256:<digest>``.
+   The Operator pulls that image by digest without appending a suffix.
 
 #. Expand the **Advanced configuration** menu and specify the image pull secret that you created earlier.
 

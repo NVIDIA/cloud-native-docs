@@ -8,6 +8,175 @@
 
 This document describes the new features, improvements, fixes and known issues for the NVIDIA Container Toolkit.
 
+## NVIDIA Container Toolkit 1.20.2
+
+This release of the NVIDIA Container Toolkit `v1.20.2` is a bugfix release.
+
+### Fixes and Features
+
+This release includes the following changes:
+
+- Added support for Azure Linux 4.
+  For installation instructions, refer to `Installing With dnf <installing-with-yum-or-dnf>`.
+- Fixed an issue where volume-mount requests could add GPUs to a container in addition to the GPUs selected through CDI.
+  This issue affected configurations with `accept-nvidia-visible-devices-as-volume-mounts` set to `true`.
+  The setting defaults to `false`.
+  For more information, refer to [PR #2184](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2184).
+- Management CDI specifications now include `libnvsdm.so.1` and its dependencies, `libibumad.so.3` and `libibmad.so.5`, when available on the host.
+  Management applications such as NVIDIA Data Center GPU Manager (DCGM) can initialize NVSDM for NVSwitch monitoring on systems that require these libraries.
+  For more information, refer to [PR #2162](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2162).
+- The `disable-device-node-modification` hook now mounts the modified driver parameter file as read-only in the container.
+  The read-only mount prevents writes to the driver parameter file through the bind mount.
+  For more information, refer to [PR #2160](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2160).
+- Commands run through `chroot` in the toolkit container now execute host binaries, such as `modprobe`, so kernel modules and their dependencies load correctly.
+  For more information, refer to [PR #2189](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2189) and [issue #299 in /NVIDIA/k8s-driver-manager](https://github.com/NVIDIA/k8s-driver-manager/issues/299).
+- The `update-application-profile` hook now writes the GPU visibility profile atomically, replacing an existing profile without writing through a symbolic link at the profile path.
+  The hook also ignores busy-file errors, in addition to read-only filesystem errors, so these errors do not prevent container startup.
+  For more information, refer to [PR #2201](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2201).
+
+### Included Packages
+
+The following packages are included:
+
+- `nvidia-container-toolkit 1.20.2`
+- `nvidia-container-toolkit-base 1.20.2`
+- `libnvidia-container-tools 1.20.2`
+- `libnvidia-container1 1.20.2`
+
+The following `container-toolkit` containers are included:
+
+- `nvcr.io/nvidia/k8s/container-toolkit:v1.20.2`
+- `nvcr.io/nvidia/k8s/container-toolkit:v1.20.2-packaging`
+
+## NVIDIA Container Toolkit 1.20.1
+
+This release of the NVIDIA Container Toolkit `v1.20.1` is a bugfix release.
+
+### Fixes and Features
+
+- CDI specifications and JIT-CDI mode now inject MIG management capability devices into containers.
+  Set the `NVIDIA_MIG_CONFIG_DEVICES` or `NVIDIA_MIG_MONITOR_DEVICES` environment variable to `all` in a container with `CAP_SYS_ADMIN` to inject the `/dev/nvidia-caps/` device nodes for MIG partition management.
+  For supported values and constraints, refer to [MIG Management Devices](docker-specialized.md#mig-management-devices).
+  For more information, refer to [issue #1740](https://github.com/NVIDIA/nvidia-container-toolkit/issues/1740)
+  and [PR #1947](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1947).
+- Containers can now enforce soft and hard per-GPU CUDA memory limits.
+  Set the `NVIDIA_GPU_MEMORY_REQUEST` and `NVIDIA_GPU_MEMORY_LIMIT` environment variables in MiB to control the limits.
+  This feature requires an R615 or later driver.
+  For more information, refer to [PR #2075](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2075).
+- Containers running with an R615 or later driver now receive the GPU firmware files that the driver requires at runtime.
+  CDI specifications include the `ucode_*.bin` files automatically.
+  For more information, refer to [PR #2095](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2095).
+- The `nvidia-ctk runtime configure` command now preserves existing Docker feature flags when enabling CDI.
+  Previously, running the command could overwrite flags such as `containerd-snapshotter`.
+  For more information, refer to [PR #2049](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2049).
+- Fixed an intermittent `EBADF` error in the `create-symlinks` hook that caused container creation to fail on busy hosts.
+  The error occurred when the garbage collector closed a file descriptor while a system call was in progress.
+  For more information, refer to [PR #2082](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2082).
+- Fixed a regression in the `update-ldcache` hook that caused container creation to fail under gVisor.
+  The hook now uses a sealed memfd to execute ldconfig, which avoids mounting `/proc` inside the container root.
+  For more information, refer to [PR #2059](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2059).
+- On WSL2, setting `NVIDIA_VISIBLE_DEVICES=none` now correctly prevents GPU device injection.
+  For more information, refer to [PR #2025](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2025).
+- Fixed NVIDIA X.Org driver module mount paths so that containers render correctly when the host uses a custom `ModulePath` in `xorg.conf.d`.
+  For more information, refer to [PR #1980](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1980).
+- GPU devices are now available in the CDI specification on first boot.
+  The `nvidia-cdi-refresh` systemd service creates NVIDIA control device nodes before generating the specification.
+  For more information, refer to [PR #1979](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1979).
+- GPU containers that start at boot no longer fail due to missing device nodes.
+  The `nvidia-cdi-refresh` service is now ordered before Docker, containerd, and CRI-O.
+  For more information, refer to [PR #2019](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2019).
+- Containers on read-only filesystems no longer fail to start when the application profile cannot be updated.
+  The `update-application-profile` hook now ignores read-only filesystem errors.
+  For more information, refer to [PR #2028](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2028).
+- Fixed malformed hook scratch directory names that could prevent hooks from running correctly.
+  For more information, refer to [PR #2042](https://github.com/NVIDIA/nvidia-container-toolkit/pull/2042).
+- Containers running under crun with user namespaces no longer encounter permission errors when resolving the rootfs path.
+  The OCI state parser now uses the non-standard `root` field from crun.
+  For more information, refer to [PR #1971](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1971).
+
+### Included Packages
+
+The following packages are included:
+
+- `nvidia-container-toolkit 1.20.1`
+- `nvidia-container-toolkit-base 1.20.1`
+- `libnvidia-container-tools 1.20.1`
+- `libnvidia-container1 1.20.1`
+
+The following `container-toolkit` containers are included:
+
+- `nvcr.io/nvidia/k8s/container-toolkit:v1.20.1`
+- `nvcr.io/nvidia/k8s/container-toolkit:v1.20.1-packaging`
+
+## NVIDIA Container Toolkit 1.20.0
+
+This release of the NVIDIA Container Toolkit `v1.20.0` is a feature release.
+
+### Fixes and Features
+
+- CDI specifications can now include an application-profile hook that limits EGL and Vulkan visibility to the GPUs assigned to the container.
+  Graphics applications no longer see unassigned host GPUs through these APIs.
+  For more information, refer to [issue #1899](https://github.com/NVIDIA/nvidia-container-toolkit/issues/1899) and [PR #1939](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1939).
+- CUDA compatibility handling now uses `libcuda.so` ELF metadata whenever it is available.
+  This improves CUDA minor-version compatibility by selecting the container's compatibility libraries only when they are appropriate for the installed driver.
+- Driver file discovery now supports libraries spread across multiple directories, as occurs on distributions such as Debian, and matches graphics libraries against the exact installed driver version.
+  This fix avoids both missing required libraries and injecting libraries from another installed driver version.
+  For information about multiple-directory discovery, refer to [issue #1559](https://github.com/NVIDIA/nvidia-container-toolkit/issues/1559) and [PR #1820](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1820). For information about exact-version matching, refer to [PR #1948](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1948).
+- CDI specifications now include the NVIDIA OpenCL ICD file and the legacy `libnvidia-nvvm70.so` library when present.
+  OpenCL loaders can locate the NVIDIA implementation, and workloads that depend on the legacy NVVM library receive it automatically.
+  For information about OpenCL support, refer to [issue #682](https://github.com/NVIDIA/nvidia-container-toolkit/issues/682) and [PR #1893](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1893). For information about legacy NVVM support, refer to [issue #1875](https://github.com/NVIDIA/nvidia-container-toolkit/issues/1875) and [PR #1876](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1876).
+- On WSL2, CDI discovery now includes additional `.so`, `.bin`, and `.dll` files from the NVIDIA driver store instead of relying only on a fixed file list.
+  This fix enables containers to receive driver components introduced by newer Windows driver releases without waiting for a toolkit-specific allowlist update.
+  For more information, refer to [issue #1864](https://github.com/NVIDIA/nvidia-container-toolkit/issues/1864) and [PR #1890](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1890).
+- IMEX channel requests in CDI and JIT-CDI mode are now validated for both the supported ID range and the presence of the corresponding host device.
+  Invalid requests fail with a clear error.
+  For more information, refer to [issue #1309](https://github.com/NVIDIA/nvidia-container-toolkit/issues/1309) and [PR #1913](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1913).
+- JIT-CDI mode now honors the `nvidia-container-runtime.modes.jit-cdi.nvcdi-disable-hooks` configuration option.
+  You can disable individual CDI hooks for environments where a generated hook is unnecessary or incompatible.
+- Updating `config.toml` no longer reverts previously modified options to their defaults.
+- CDI generation no longer adds an `update-ldcache` hook when it discovers no driver libraries.
+  This fix prevents containers from running an unnecessary hook and avoids failures on systems or modes that do not inject libraries.
+  For more information, refer to [issue #373](https://github.com/NVIDIA/nvidia-container-toolkit/issues/373) and [PR #1894](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1894).
+- Fixed an issue where NVIDIA runtime handlers in a generated containerd
+  drop-in configuration could omit `runtime_type` when the base configuration
+  did not define it.
+  The affected containers failed to start with a
+  `container.Runtime.Name must be set` error.
+  The toolkit now sets the default runtime type when the field is missing or empty.
+  For more information, refer to
+  [issue #1956](https://github.com/NVIDIA/nvidia-container-toolkit/issues/1956)
+  and [PR #1969](https://github.com/NVIDIA/nvidia-container-toolkit/pull/1969).
+
+### Packaging Changes
+
+- RPMs rebuilt by the toolkit packaging image now use XZ payload compression instead of zstd.
+  The resulting packages can be installed on older Linux distributions that do not support zstd compression, such as Amazon Linux 2.
+- Source package builds can use Podman by setting `DOCKER=podman`.
+  The build handles Podman's local image naming, SELinux volume labeling, and artifact-directory creation automatically.
+
+#### Enhancements to container-toolkit Container Images
+
+- The `container-toolkit` image now uses the non-development distroless base and includes a static BusyBox shell.
+  Init-container wrappers and lifecycle hooks retain the shell commands they need without depending on the development image.
+- The NRI plugin can inject ordinary workload CDI devices outside the toolkit namespace.
+  For management devices, you can authorize additional namespaces with the `--nri-management-cdi-device-namespaces` option or the `NRI_MANAGEMENT_CDI_DEVICE_NAMESPACES` environment variable, enabling centralized management workloads without granting access cluster-wide.
+- The toolkit installer now installs `nvidia-cdi-hook` instead of wrapping it with a shell script.
+  NRI-based deployments can invoke the hook on hosts that do not provide a shell.
+
+### Included Packages
+
+The following packages are included:
+
+- `nvidia-container-toolkit 1.20.0`
+- `nvidia-container-toolkit-base 1.20.0`
+- `libnvidia-container-tools 1.20.0`
+- `libnvidia-container1 1.20.0`
+
+The following `container-toolkit` containers are included:
+
+- `nvcr.io/nvidia/k8s/container-toolkit:v1.20.0`
+- `nvcr.io/nvidia/k8s/container-toolkit:v1.20.0-packaging`
+
 ## NVIDIA Container Toolkit 1.19.1
 
 This release of the NVIDIA Container Toolkit `v1.19.1` is a bugfix release.
@@ -37,6 +206,25 @@ The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.19.1`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.19.1-packaging`
+
+### Known Issues
+
+CDI specifications for NVIDIA GPUs are now generated with version v0.7.0 of the CDI spec schema by default.
+As a result, the generated CDI specs may not work with container runtimes that do not support
+v0.7.0 of the CDI spec schema. The container runtime support for v0.7.0 of the CDI spec is as follows:
+
+- containerd >= 1.7.16 - [containerd/containerd@7a2f49f](https://github.com/containerd/containerd/commit/7a2f49f70f1d2cacfededbbf65452d481476bc10>)
+- docker >= 26.1.0 - [moby/moby@745e235](https://github.com/moby/moby/commit/745e2356ab01363a02cfec947c624a9f6220fe7f)
+- podman >= 5.1.0 - [containers/podman@a40cf31](https://github.com/containers/podman/commit/a40cf3195acb6ac5fea5ab4617afb99006a3bed7)
+- crio >= 1.30.0 - [cri-o/cri-o@fd9aa76](https://github.com/cri-o/cri-o/commit/fd9aa76250fe05625d8c968b922cd1a0ae88eb1b)
+
+If you are using a container runtime version that does not support v0.7.0 of the CDI spec schema,
+it is recommended to set the `no-additional-gids-for-device-nodes` CDI feature flag
+so that an older version of the CDI spec schema is used for spec file generation:
+
+   ```console
+   $ sudo nvidia-ctk cdi generate --feature-flag no-additional-gids-for-device-nodes
+   ```
 
 ## NVIDIA Container Toolkit 1.19.0
 
@@ -111,7 +299,7 @@ This release of the NVIDIA Container Toolkit `v1.18.1` is a bugfix release.
 ### Fixes and Features
 - Fix a bug where the ldcache in a container may not be correctly generated if the
   host and container have different system search paths.
-- Fix a bug where CUDA forward compatability would not be configured in containers
+- Fix a bug where CUDA forward compatibility would not be configured in containers
   where no ldcache exists.
 - Fix a bug where a container's ldcache is not updated if where the container image does not have an ld.so.conf file.
 - Fix a bug where updating the container's ldcache could cause the priority of user-installed libraries
@@ -186,7 +374,7 @@ This release of the NVIDIA Container Toolkit `v1.18.0` is feature release with t
   such as Arch Linux to be run in the container.
 
 #### Enhancements to container-toolkit Container Images
-- Switched to a single image (based on a distroless base image) for all target plaforms.
+- Switched to a single image (based on a distroless base image) for all target platforms.
 - Default to use drop-in config files to add `nvidia` runtime definitions to containerd and cri-o.
 
 ### Included Packages
@@ -260,7 +448,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.17.7`
 - `libnvidia-container1 1.17.7`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.7-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.7-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.17.7`)
@@ -316,7 +504,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.17.6`
 - `libnvidia-container1 1.17.6`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.6-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.6-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.17.6`)
@@ -343,7 +531,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.17.5`
 - `libnvidia-container1 1.17.5`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.5-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.5-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.17.5`)
@@ -381,7 +569,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.17.4`
 - `libnvidia-container1 1.17.4`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.4-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.4-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.17.4`)
@@ -389,7 +577,7 @@ The following `container-toolkit` conatiners are included:
 ### Fixes and Features
 
 - Disable the mounting of CUDA compat libraries from the container by default. The libraries are still available in their
-  orignal location. If the previous behaviour is required, the `allow-cuda-compat-libs-from-container` feature flag can be enabled.
+  original location. If the previous behaviour is required, the `allow-cuda-compat-libs-from-container` feature flag can be enabled.
 - Skip the detection and injection of graphics libraries when `NVIDIA_DRIVER_CAPABILITIES` includes `graphics` on iGPU-based systems.
   This prevents conflicting ICD files causing errors when starting a container.
 - Fix a bug where `--config-search-path` arguments are ignored when running `nvidia-ctk generate`. This fix allows driver
@@ -427,7 +615,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.17.3`
 - `libnvidia-container1 1.17.3`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.3-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.3-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.17.3`)
@@ -471,7 +659,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.17.1`
 - `libnvidia-container1 1.17.1`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.1-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.1-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.17.1`)
@@ -508,7 +696,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.17.0`
 - `libnvidia-container1 1.17.0`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.0-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.17.0-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.17.0`)
@@ -517,7 +705,7 @@ The following `container-toolkit` conatiners are included:
 
 - Fixed a bug where symlinks created as a container starts could escape the container root. This fix addresses CVE-2024-0134.
 - Fixed a bug with locating `libcuda.so` in the ldcache while generating CDI specifications. This fix enables the toolkit to locate driver libraries on systems that use a custom path for the driver installation.
-- Fixed a bug related to creating symlink chains on Tegra-based sytems. This fix ensures that behavior is consistent across multiple runs of containers and do not depend on a random sort order.
+- Fixed a bug related to creating symlink chains on Tegra-based systems. This fix ensures that behavior is consistent across multiple runs of containers and do not depend on a random sort order.
 - Fixed a bug where VDPAU driver libraries are not discovered in CDI spec generation.
 
 - Added support for requesting IMEX channels as volume mounts.
@@ -558,7 +746,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.16.2`
 - `libnvidia-container1 1.16.2`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.16.2-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.16.2-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.16.1`)
@@ -589,7 +777,7 @@ The following packages are included:
 - `libnvidia-container-tools 1.16.1`
 - `libnvidia-container1 1.16.1`
 
-The following `container-toolkit` conatiners are included:
+The following `container-toolkit` containers are included:
 
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.16.1-ubi8`
 - `nvcr.io/nvidia/k8s/container-toolkit:v1.16.1-ubuntu20.04` (also as `nvcr.io/nvidia/k8s/container-toolkit:v1.16.1`)
@@ -702,7 +890,7 @@ The following `container-toolkit` containers are included:
 ### Fixes and Features
 
 * Add support for extracting device major number from `/proc/devices` if `nvidia` is used as a device name over `nvidia-frontend`. This fixes the creation of `/dev/char` symlinks for `550.x` drivers.
-* Add support for selecting IMEX channels using the `NVIDIA_IMEX_CHANNELS` environement variable.
+* Add support for selecting IMEX channels using the `NVIDIA_IMEX_CHANNELS` environment variable.
 
 ## NVIDIA Container Toolkit 1.14.5
 
@@ -876,7 +1064,7 @@ The following `container-toolkit` containers are included:
 - Updated the CUDA base image version to 12.2.0.
 - Standardized the environment variable names that are used to configure container engines.
 - Removed installation of the `nvidia-experimental` runtime.
-  This runtime is superceded by the NVIDIA Container Runtime in CDI mode.
+  This runtime is superseded by the NVIDIA Container Runtime in CDI mode.
 - Set `NVIDIA_VISIBLE_DEVICES=void` to prevent injection of NVIDIA devices and drivers into the NVIDIA Container Toolkit container.
 
 ## NVIDIA Container Toolkit 1.13.5
@@ -902,7 +1090,7 @@ The following `container-toolkit` containers are included:
 
 #### specific to libnvidia-container
 
-- Added the Shared Compiler Library, `libnvidia-gpucomp.so`, to the list of included compute libaries.
+- Added the Shared Compiler Library, `libnvidia-gpucomp.so`, to the list of included compute libraries.
 
 ## NVIDIA Container Toolkit 1.13.4
 
@@ -945,7 +1133,7 @@ The following `container-toolkit` containers are included:
 
 - Fixed permissions in generated CDI specification files. Specifications files are now generated with `644` permissions to allow non-root users to read these. This means that rootless applications such as Podman can also read the specifications to inject CDI devices.
 - Fixed a bug that created an incorrect symlink to `nvidia-smi` on WSL2 systems with multiple driver stores. The bug was triggered sometimes when a system had an integrated GPU and a discrete NVIDIA GPU, for example.
-- Fixed a that caused CDI specification generation for managment containers to fail. The bug was triggered when the driver version did not include a patch component its semantic version number.
+- Fixed a that caused CDI specification generation for management containers to fail. The bug was triggered when the driver version did not include a patch component its semantic version number.
 - Fixed a bug where additional modifications -- such as the injection of graphics libraries and devices -- were applied in CDI mode.
 - Fixed loading of kernel modules and creation of device nodes in containerized use cases when using the `nvidia-ctk system create-dev-char-symlinks` command.
 
@@ -1151,7 +1339,7 @@ This will be the last release that updates the `nvidia-container-runtime` and `n
 ```console
 $ docker run -it --runtime=nvidia -e NVIDIA_VISIBLE_DEVICES=nvidia.com/gpu=0 nvidia/cuda:11.0.3-base-ubuntu20.04 nvidia-smi -L
     docker: Error response from daemon: failed to create shim task: OCI runtime create failed: runc create failed: unable to start container process: error during container init: error running hook #1: error running hook: exit status 1, stdout: , stderr: chmod: cannot access '/var/lib/docker/overlay2/9069fafcb6e39ccf704fa47b52ca92a1d48ca5ccfedd381f407456fb6cd3f9f0/merged/dev/dri': No such file or directory: unknown.
-    ERRO[0000] error waiting for container: context canceled
+    ERROR[0000] error waiting for container: context canceled
 ```
 
 This issue has been addressed in the `v1.12.1` release.
@@ -1282,13 +1470,13 @@ The following packages have also been updated to depend on `nvidia-container-too
 - Bump `libtirpc` to `1.3.2`
 - Fix bug when running host ldconfig using glibc compiled with a non-standard prefix
 - Add `libcudadebugger.so` to list of compute libraries
-- \[WSL2\] Fix segmentation fault on WSL2s system with no adpaters present (such as `/dev/dxg` missing)
+- \[WSL2\] Fix segmentation fault on WSL2s system with no adapters present (such as `/dev/dxg` missing)
 - Ignore pending MIG mode when checking if a device is MIG enabled
 - \[WSL2\] Fix bug where `/dev/dxg` is not mounted when `NVIDIA_DRIVER_CAPABILITIES` does not include "compute"
 
 #### specific to container-toolkit container images
 
-- Fix a bug in applying runtime configuratin to containerd when version 1 config files are used
+- Fix a bug in applying runtime configuration to containerd when version 1 config files are used
 - Update base images to CUDA 11.7.0
 - Multi-arch images for Ubuntu 18.04 are no longer available. (For multi-arch support for the container toolkit images at least Ubuntu 20.04 is required)
 - Centos 8 images are no longer available since the OS is considered EOL and no CUDA base image updates are available

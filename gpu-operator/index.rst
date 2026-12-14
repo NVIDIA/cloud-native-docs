@@ -40,14 +40,14 @@
    :titlesonly:
    :hidden:
 
-   NVIDIA DRA Driver for GPUs <dra-intro-install.rst>
+   DRA Driver for NVIDIA GPUs <dra-intro-install.rst>
    Multi-Instance GPU (MIG) <gpu-operator-mig.rst>
    Time-Slicing GPUs <gpu-sharing.rst>
    gpu-operator-rdma.rst
    Outdated Kernels <install-gpu-operator-outdated-kernels.rst>
    Custom GPU Driver Parameters <custom-driver-params.rst>
    precompiled-drivers.rst
-   GPU Driver CRD <gpu-driver-configuration.rst>
+   NVIDIA Driver CRD <nvidia-driver-configuration.rst>
    CDI and NRI Support <cdi.rst>
 
 .. toctree::
@@ -55,10 +55,11 @@
    :titlesonly:
    :hidden:
 
-      KubeVirt <gpu-operator-kubevirt.rst>
+      KubeVirt GPU Passthrough and vGPU <gpu-operator-kubevirt.rst>
+      KubeVirt with DRA <gpu-operator-kubevirt-dra.rst>
       Kata Containers <deploy-kata-containers.rst>
       Confidential Containers <confidential-containers-deploy.rst>
-   
+
 .. toctree::
    :caption: Specialized Networks
    :titlesonly:
@@ -67,6 +68,7 @@
    HTTP Proxy <install-gpu-operator-proxy.rst>
    Air-Gapped Network <install-gpu-operator-air-gapped.rst>
    Service Mesh <install-gpu-operator-service-mesh.rst>
+   IPv6 Networks <install-gpu-operator-ipv6.rst>
 
 .. toctree::
    :titlesonly:
@@ -83,6 +85,7 @@
    Azure AKS <microsoft-aks.rst>
    Google GKE <google-gke.rst>
    NVIDIA GPU Operator on Red Hat OpenShift Container Platform <https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/index.html>
+   Partner Validated <https://docs.nvidia.com/datacenter/cloud-native/partner-validated/latest/index.html>
 
 
 .. include:: overview.rst

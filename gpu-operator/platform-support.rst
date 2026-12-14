@@ -37,10 +37,16 @@ Supported NVIDIA Data Center GPUs and Systems
 
 The following NVIDIA data center GPUs are supported on x86 based platforms:
 
-.. _open-kern-module: #requires-open-kernel-module
-.. |open-kern-module| replace:: :sup:`1`
-
 .. tab-set::
+
+  .. tab-item:: R-series Products
+     :selected:
+
+     +-------------------------+------------------------+-------+
+     | Product                 | Architecture           | Notes |
+     +=========================+========================+=======+
+     | NVIDIA Vera Rubin NVL72 | NVIDIA Rubin           |       |
+     +-------------------------+------------------------+-------+
 
   .. tab-item:: GH-series Products
 
@@ -52,20 +58,11 @@ The following NVIDIA data center GPUs are supported on x86 based platforms:
           - Architecture
           - Notes
 
-        * - NVIDIA GH200 |open-kern-module|_
+        * - NVIDIA GH200
           - NVIDIA Grace Hopper
           -
 
-     .. _requires-open-kernel-module:
-
-     :sup:`1`
-     NVIDIA GH200 systems require the NVIDIA Open GPU Kernel module driver.
-     You can install the open kernel modules by specifying the ``driver.useOpenKernelModules=true``
-     argument to the ``helm`` command.
-     Refer to :ref:`Common Chart Customization Options` for more information.
-
   .. tab-item:: A, H and L-series Products
-     :selected:
 
      +-------------------------+---------------------------+-------+
      | Product                 | Architecture              | Notes |
@@ -208,8 +205,8 @@ The following NVIDIA data center GPUs are supported on x86 based platforms:
     +-------------------------+------------------------+-------+
     | NVIDIA HGX GB300 NVL72  | NVIDIA Blackwell       |       |
     +-------------------------+------------------------+-------+
-    | NVIDIA DGX Station      | NVIDIA Blackwell       |       |  
-    +-------------------------+------------------------+-------+  
+    | NVIDIA DGX Station      | NVIDIA Blackwell       |       |
+    +-------------------------+------------------------+-------+
 
     .. note::
 
@@ -290,179 +287,216 @@ Supported Operating Systems and Kubernetes Platforms
 .. |fn2| replace:: :sup:`2`
 .. _fn3: #rhel-9
 .. |fn3| replace:: :sup:`3`
+.. _fn4: #partner-validated
+.. |fn4| replace:: :sup:`4`
 
-The GPU Operator has been validated in the following scenarios:
+The GPU Operator has been validated with the following operating systems and Kubernetes platforms:
 
-.. tab-set::
-  :sync-group: container-platforms
+* :ref:`bare-metal`
+* :ref:`cloud-service-providers`
 
-  .. tab-item:: Bare Metal / Virtual Machines with GPU Passthrough and NVIDIA vGPU
-    :sync: bare-metal
+.. _bare-metal:
 
-    .. list-table::
-       :header-rows: 1
-       :stub-columns: 1
+Bare Metal / Virtual Machines with GPU Passthrough and NVIDIA vGPU
+******************************************************************
 
-       * - | Operating
-           | System
-         - Kubernetes |fn1|_
-         - | Red Hat
-           | OpenShift
-         - | VMware vSphere 
-           | Kubernetes Service (VKS)
-         - | Rancher Kubernetes
-           | Engine 2 
-         - | K3s
-         - | Mirantis k0s 
-         - | Canonical
-           | MicroK8s 
-         - | Nutanix
-           | NKP
 
-       * - Ubuntu 22.04 LTS |fn2|_
-         - 1.32---1.35 
-         -
-         - 1.32---1.35
-         - 1.32---1.35 
-         - 1.32---1.35
-         - 1.32---1.35 
-         - 1.33---1.35
-         - 2.15 2.16 2.17
+.. list-table::
+    :header-rows: 1
+    :stub-columns: 1
 
-       * - Ubuntu 24.04 LTS
-         - 1.32---1.35
-         -
-         -
-         - 1.32---1.35
-         - 1.32---1.35
-         - 1.32---1.35
-         - 1.33---1.35
-         - 2.17
+    * - | Operating
+        | System
+      - Kubernetes |fn1|_
+      - | Red Hat
+        | OpenShift
+      - | VMware vSphere
+        | Kubernetes Service (VKS)
+      - | Rancher Kubernetes
+        | Engine 2 |fn4|_
+      - | K3s
+      - | Mirantis k0s |fn4|_
+      - | Canonical
+        | MicroK8s
+      - | Nutanix
+        | NKP
 
-       * - Red Hat Core OS
-         -
-         - | 4.17---4.21
-         -
-         -
-         -
-         -
-         -
-         -
+    * - Ubuntu 26.04 LTS
+      - 1.33---1.37
+      -
+      -
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+      - 2.17
 
-       * - | Red Hat
-           | Enterprise
-           | Linux 10.0, 10.1 
-         - 1.32---1.35
-         -
-         -
-         - 1.32---1.35
-         -
-         -
-         -
-         -
+    * - Ubuntu 24.04 LTS
+      - 1.33---1.37
+      -
+      -
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+      - 2.17
 
-       * - | Red Hat
-           | Enterprise
-           | Linux 9.2, 9.4, 9.6, 9.7 |fn3|_
-         - 1.32---1.35
-         -
-         -
-         - 1.32---1.35
-         -
-         -
-         -
-         - 2.17
+    * - Ubuntu 22.04 LTS |fn2|_
+      - 1.33---1.37
+      -
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+      - 2.15 2.16 2.17
 
-       * - | Red Hat
-           | Enterprise
-           | Linux 8.8,
-           | 8.10
-         - 1.32---1.35
-         -
-         -
-         - 1.32---1.35
-         -
-         -
-         -
-         - 2.15, 2.16, 2.17
+    * - Red Hat Core OS
+      -
+      - | 4.18---4.22, 5.0
+      -
+      -
+      -
+      -
+      -
+      -
 
-       * - Rocky Linux 10.1
-         - 1.32---1.35
-         -
-         -
-         -
-         -
-         -
-         -
-         -
+    * - | Red Hat
+        | Enterprise
+        | Linux 10.0, 10.1, 10.2
+      - 1.33---1.37
+      -
+      -
+      - 1.33---1.37
+      -
+      -
+      -
+      -
 
-       * - Rocky Linux 9.7
-         - 1.32---1.35
-         -
-         -
-         -
-         -
-         -
-         -
-         -
+    * - | Red Hat
+        | Enterprise
+        | Linux 9.2, 9.4, 9.6, 9.7, 9.8 |fn3|_
+      - 1.33---1.37
+      -
+      -
+      - 1.33---1.37
+      -
+      -
+      -
+      - 2.17
 
-       * - Rocky Linux 8.10
-         - 1.32---1.35
-         -
-         -
-         -
-         -
-         -
-         -
-         -
+    * - | Red Hat
+        | Enterprise
+        | Linux 8.8,
+        | 8.10
+      - 1.33---1.37
+      -
+      -
+      - 1.33---1.37
+      -
+      -
+      -
+      - 2.15, 2.16, 2.17
 
-    .. _kubernetes-version:
+    * - Rocky Linux 10.1
+      - 1.33---1.37
+      -
+      -
+      -
+      -
+      -
+      -
+      -
 
-    :sup:`1`
-    The Kubernetes community only supports the last three minor `releases <https://kubernetes.io/releases/>`_.
-    Older releases may be supported through enterprise distributions of Kubernetes such as Red Hat OpenShift.
+    * - Rocky Linux 9.7
+      - 1.33---1.37
+      -
+      -
+      -
+      -
+      -
+      -
+      -
 
-    .. _ubuntu-kernel:
+    * - Rocky Linux 8.10
+      - 1.33---1.37
+      -
+      -
+      -
+      -
+      -
+      -
+      -
 
-    :sup:`2`
-    For Ubuntu 22.04 LTS, kernel versions 6.8 (non-precompiled driver containers only) 6.5 and 5.15 are LTS ESM kernels.
-    The GPU Driver containers support these Linux kernels.
-    Refer to the Kernel release schedule on Canonical's
-    `Ubuntu kernel lifecycle and enablement stack <https://ubuntu.com/kernel/lifecycle>`_ page for more information.
-    NVIDIA recommends disabling automatic updates for the Linux kernel that are performed
-    by the ``unattended-upgrades`` package to prevent an upgrade to an unsupported kernel version.
+.. _kubernetes-version:
 
-    .. _rhel-9:
+:sup:`1`
+The Kubernetes community only supports the last three minor `releases <https://kubernetes.io/releases/>`_.
+Older releases may be supported through enterprise distributions of Kubernetes such as Red Hat OpenShift.
 
-    :sup:`3`
-    Non-precompiled driver containers for Red Hat Enterprise Linux 9.2, 9.4, 9.6, and 9.7 versions are available for x86 based platforms only.
-    They are not available for ARM based systems.
+.. _ubuntu-kernel:
 
-    .. note::
+:sup:`2`
+For Ubuntu 22.04 LTS, kernel versions 6.8 (non-precompiled driver containers only) 6.5 and 5.15 are LTS ESM kernels.
+The GPU Driver containers support these Linux kernels.
+Refer to the Kernel release schedule on Canonical's
+`Ubuntu kernel lifecycle and enablement stack <https://ubuntu.com/kernel/lifecycle>`_ page for more information.
+NVIDIA recommends disabling automatic updates for the Linux kernel that are performed
+by the ``unattended-upgrades`` package to prevent an upgrade to an unsupported kernel version.
 
-      |ocp_csp_support|
+.. _rhel-9:
 
-  .. tab-item:: Cloud Service Providers
-    :sync: cloud-service-providers
+:sup:`3`
+Non-precompiled driver containers for Red Hat Enterprise Linux 9.2, 9.4, 9.6, 9.7, and 9.8 versions are available for x86 based platforms only.
+They are not available for ARM based systems.
 
-    .. list-table::
-       :header-rows: 1
-       :stub-columns: 1
+.. note::
 
-       * - | Operating
-           | System
-         - | Amazon EKS
-           | Kubernetes 
-         - | Google GKE
-           | Kubernetes
+  |ocp_csp_support|
 
-       * - Ubuntu 22.04 LTS
-         - 1.32---1.35
-         - 1.32---1.35
+Starting with version 26.7.0, the Operator uses the operating system major version when it constructs image tags for conventional RHEL and Rocky Linux driver containers.
+The Operator combines the Node Feature Discovery ``feature.node.kubernetes.io/system-os_release.ID`` label with the major component of the ``feature.node.kubernetes.io/system-os_release.VERSION_ID`` label.
+For example, ``ID=rhel`` and ``VERSION_ID=9.8`` produce ``rhel9``, and ``ID=rocky`` and ``VERSION_ID=10.1`` produce ``rocky10``.
+This behavior applies whether you configure the driver through ``ClusterPolicy`` or ``NVIDIADriver``.
+NVIDIA publishes conventional driver container images with major-version operating system tags for RHEL and Rocky Linux 8, 9, and 10.
 
-       * - Ubuntu 24.04 LTS
-         - 1.32---1.35
-         - 1.32---1.35
+.. _partner-validated:
+
+:sup:`4`
+Refer to the `Partner Validated <https://docs.nvidia.com/datacenter/cloud-native/partner-validated/latest/index.html>`__ documentation for information on other operating systems support.
+
+.. _cloud-service-providers:
+
+Cloud Service Providers
+***********************
+
+.. list-table::
+    :header-rows: 1
+    :stub-columns: 1
+
+    * - | Operating
+        | System
+      - | Amazon EKS
+        | Kubernetes
+      - | Google GKE
+        | Kubernetes
+      - | Microsoft Azure
+        | Kubernetes Service
+
+    * - Ubuntu 26.04 LTS
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+
+    * - Ubuntu 24.04 LTS
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
+
+    * - Ubuntu 22.04 LTS
+      - 1.33---1.37
+      - 1.33---1.37
+      - 1.33---1.37
 
 .. _supported-precompiled-drivers:
 
@@ -473,19 +507,60 @@ Supported Precompiled Drivers
 The GPU Operator has been validated with the following precompiled drivers.
 See the :doc:`precompiled-drivers` page for more information about using precompiled drivers.
 
-+----------------------------+------------------------+----------------+---------------------+
-| Operating System           | Kernel Flavor          | Kernel Version | CUDA Driver Branch  |
-+============================+========================+================+=====================+
-| Ubuntu 22.04               | Generic, NVIDIA, Azure |  5.15          |  R535, R570, R580   |
-|                            | AWS, Oracle            |                |                     |
-+----------------------------+------------------------+----------------+---------------------+
-| Ubuntu 22.04               | Generic, NVIDIA, Azure |  6.8           |  R535, R570, R580   |
-|                            | AWS, Oracle            |                |                     |
-+----------------------------+------------------------+----------------+---------------------+
-| Ubuntu 24.04               | Generic, NVIDIA, Azure |  6.8           |  R570, R580         |
-|                            | AWS, Oracle            |                |                     |
-+----------------------------+------------------------+----------------+---------------------+
+.. list-table::
+    :header-rows: 1
+    :stub-columns: 1
 
+    * - | Operating
+        | System
+      - | Kernel Flavor
+      - | Kernel Version
+      - CUDA Driver Branch
+
+    * - Ubuntu 26.04
+      - Generic, NVIDIA, Azure, Azure-FDE, AWS, Oracle
+      - 7.0
+      - R595
+
+    * - Ubuntu 24.04
+      - Generic, NVIDIA, Azure, Azure-FDE, AWS, Oracle
+      - 6.8
+      - R580, R595
+
+    * - Ubuntu 22.04
+      - Generic, NVIDIA, Azure, AWS, Oracle
+      - 5.15, 6.8
+      - R580, R595
+
+********************************
+Partner Validated Configurations
+********************************
+.. _partner-validated-table:
+
+Partners have validated the GPU Operator with the following configurations:
+
+.. list-table::
+    :header-rows: 1
+
+    * - | Partner
+      - | Operating System
+      - | Custom Artifacts
+      - | Documentation
+      - | Support Channel
+
+    * - SUSE
+      - SUSE Linux Enterprise Server 15, 16
+      - Signed and precompiled driver container
+      - | :external+pv:doc:`suse-rke2`
+      - | `SUSE Customer Center <https://scc.suse.com/>`_
+
+
+Support for these configurations is provided by the corresponding partner.
+To report an issue with the GPU Operator on one of these configurations, open an issue in the partner's support channel.
+
+For more details about partners and their supported configurations, refer to the :external+pv:doc:`index` page.
+
+.. _supported-container-runtimes:
 
 ****************************
 Supported Container Runtimes
@@ -494,11 +569,13 @@ Supported Container Runtimes
 The GPU Operator has been validated for the following container runtimes:
 
 +----------------------------+------------------------+----------------+
-| Operating System           | Containerd 1.7 - 2.2   | CRI-O          |
+| Operating System           | Containerd 2.0 - 2.4   | CRI-O          |
 +============================+========================+================+
-| Ubuntu 22.04 LTS           | Yes                    | Yes            |
+| Ubuntu 26.04 LTS           | Yes                    | --             |
 +----------------------------+------------------------+----------------+
 | Ubuntu 24.04 LTS           | Yes                    | Yes            |
++----------------------------+------------------------+----------------+
+| Ubuntu 22.04 LTS           | Yes                    | Yes            |
 +----------------------------+------------------------+----------------+
 | Red Hat Core OS (RHCOS)    | No                     | Yes            |
 +----------------------------+------------------------+----------------+
@@ -509,8 +586,7 @@ The GPU Operator has been validated for the following container runtimes:
 
 .. note::
 
- If you are planning to use the NRI Plugin, you must use containerd version v1.7.30+, v2.1.x and v2.2.x.
- The NRI Plugin is not supported with CRI-O.
+ If you are planning to use the NRI Plugin, refer to :ref:`Enabling the NRI Plugin`.
 
 *************************************************
 Support for KubeVirt and OpenShift Virtualization
@@ -525,9 +601,10 @@ Operating System    Kubernetes           KubeVirt              OpenShift Virtual
 \                   \             | GPU           vGPU         | GPU            vGPU
                                   | Passthrough                | Passthrough
 ================    ===========   =============   =========    =============    ===========
-Ubuntu 24.04 LTS    1.32---1.35   0.36+           
-Ubuntu 22.04 LTS    1.32---1.35   0.36+           0.59.1+
-Red Hat Core OS                                                4.17---4.21      4.17---4.21
+Ubuntu 26.04 LTS    1.33---1.37   0.36+
+Ubuntu 24.04 LTS    1.33---1.37   0.36+
+Ubuntu 22.04 LTS    1.33---1.37   0.36+           0.59.1+
+Red Hat Core OS                                                4.18---4.22      4.18---4.22
 ================    ===========   =============   =========    =============    ===========
 
 You can run GPU passthrough and NVIDIA vGPU in the same cluster as long as you use
@@ -561,6 +638,32 @@ KubeVirt and OpenShift Virtualization with NVIDIA vGPU is supported on the follo
 
   KubeVirt with NVIDIA vGPU is supported on ``nodes`` with Linux kernel < 6.0, such as Ubuntu 22.04 ``LTS``.
 
+****************************************************************************************
+Support for Kata Containers, Confidential Containers, and OpenShift Sandboxed Containers
+****************************************************************************************
+
+The GPU Operator supports running GPU workloads in lightweight virtual machines using
+`Kata Containers <https://katacontainers.io/>`__ for single and multi GPU passthrough workloads.
+Confidential Containers are also supported through Kata Containers and the NVIDIA Reference Architecture for Confidential Containers.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Component
+     - Support
+   * - Kata Containers
+     - 3.29.0 and higher (installed with the upstream ``kata-deploy`` Helm chart)
+   * - NVIDIA Reference Architecture for Confidential Containers
+     - Refer to the NVIDIA Confidential Containers :doc:`support matrix documentation <cc:supported-platforms>`.
+   * - OpenShift Sandboxed Containers
+     - 1.12 (Technology Preview support)
+
+For details on installing Kata Containers with the GPU Operator, refer to the :doc:`deploy-kata-containers` page.
+This page includes additional limitations and restrictions for using Kata Containers with the GPU Operator.
+
+Refer to the `Red Hat OpenShift Sandboxed Containers <https://docs.redhat.com/en/documentation/openshift_sandboxed_containers/1.12>`__  documentation for more details.
+
 **************************
 Support for GPUDirect RDMA
 **************************
@@ -575,7 +678,7 @@ Supported operating systems and NVIDIA GPU Drivers with GPUDirect RDMA.
 - Ubuntu 24.04 LTS with Network Operator 25.7.0.
 - Ubuntu 22.04 LTS with Network Operator 25.7.0.
 - Red Hat Enterprise Linux 9.2, 9.4, and 9.6 with Network Operator 25.7.0.
-- Red Hat OpenShift 4.17 and higher with Network Operator 25.7.0.
+- Red Hat OpenShift 4.18 and higher with Network Operator 25.7.0.
 - Ubuntu 24.04 LTS with Network Operator 25.10.0
 
 For information about configuring GPUDirect RDMA, refer to :doc:`gpu-operator-rdma`.
@@ -588,16 +691,12 @@ Supported operating systems and NVIDIA GPU Drivers with GPUDirect Storage.
 
 - Ubuntu 24.04 LTS Network Operator 25.7.0.
 - Ubuntu 22.04 LTS with Network Operator 25.7.0.
-- Red Hat OpenShift Container Platform 4.17 and higher.
+- Red Hat OpenShift Container Platform 4.18 and higher.
 
 .. note::
 
-   Version v2.17.5 and higher of the NVIDIA GPUDirect Storage kernel driver, ``nvidia-fs``,
-   requires the NVIDIA Open GPU Kernel module driver.
-   You can install the open kernel modules by specifying the ``driver.kernelModuleType=auto`` if you are using driver container version 570.86.15, 570.124.06 or later.
-   Or use ``driver.kernelModuleType=open`` if you are using a different driver version or branch.
-   argument to the ``helm`` command.
-   Refer to :ref:`Common Chart Customization Options` for more information.
+   GDS requires the NVIDIA Open GPU Kernel module driver.
+   The GPU Operator installs the open kernel module driver by default.
 
    Not supported with secure boot.
    Supported storage types are local NVMe and remote NFS.
@@ -617,5 +716,5 @@ Orchestration & resource scheduling:
 
 .. note::
 
-   Run:ai requires the GPU Operator as a prerequisite and works with default GPU Operator settings. 
+   Run:ai requires the GPU Operator as a prerequisite and works with default GPU Operator settings.
    Running the GPU Operator with Container Device Interface (CDI) enabled (default in v25.10.0 and later) requires Run:ai v2.24.38 and later, or v2.23.35 and later. Refer to the Run:ai `cluster requirements documentation <https://run-ai-docs.nvidia.com/self-hosted/getting-started/installation/install-using-helm/system-requirements#nvidia-gpu-operator>`_ for more information.

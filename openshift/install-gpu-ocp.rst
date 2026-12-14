@@ -7,6 +7,12 @@
 Installing the NVIDIA GPU Operator on OpenShift
 ###############################################
 
+.. tip::
+
+   Starting with GPU Operator v${version}, you can alternatively install the DRA Driver for NVIDIA GPUs by using the ``GPUCluster`` and ``NVIDIADriver`` custom resources instead of ``ClusterPolicy``.
+   A cluster can use one or the other, but not both.
+   Refer to :doc:`dra-gpu-ocp` for the DRA installation procedure on OpenShift.
+
 ***********************************************************
 Installing the NVIDIA GPU Operator by using the web console
 ***********************************************************
@@ -16,7 +22,7 @@ Installing the NVIDIA GPU Operator by using the web console
 
 #. Search for the **NVIDIA GPU Operator**. For additional information, refer to the `Red Hat OpenShift Container Platform documentation <https://docs.openshift.com/container-platform/latest/operators/admin/olm-adding-operators-to-cluster.html>`_.
 
-#. Select the **NVIDIA GPU Operator**, click **Install**. In the following screen, click **Install**.
+#. Select the **NVIDIA GPU Operator**,**(optional)** select the latest channel ``v26.7`` ( or leave the default ``v26.3`` ) it will select the correct version also ,click **Install**. In the following screen, click **Install**.
 
    .. note:: Here, you can select the namespace where you want to deploy the GPU Operator. The suggested namespace to use is the ``nvidia-gpu-operator``. You can choose any existing namespace or create a new namespace under **Select a Namespace**.
 
@@ -92,7 +98,7 @@ As a cluster administrator, you can install the **NVIDIA GPU Operator** using th
 
          operatorgroup.operators.coreos.com/nvidia-gpu-operator-group created
 
-#. Get the value of ``channel``, and store it in a variable:
+#. Get the value of ``channel``, and store it in a variable (``26.3``):
 
    .. code-block:: console
 
@@ -133,7 +139,7 @@ As a cluster administrator, you can install the **NVIDIA GPU Operator** using th
 
       subscription.operators.coreos.com/gpu-operator-certified created
 
-#. Optional: Log in to the web console and navigate to the **Ecosystem** > **Installed Operators** and select **NVIDIA GPU Operator**. 
+#. Optional: Log in to the web console and navigate to the **Ecosystem** > **Installed Operators** and select **NVIDIA GPU Operator**.
     In versions before 4.20, navigate to **Operators** > **Installed Operators** and select **NVIDIA GPU Operator**.
 
     In the ``Project: nvidia-gpu-operator`` the following is displayed:
@@ -151,7 +157,7 @@ As a cluster administrator, you can install the **NVIDIA GPU Operator** using th
    .. code-block:: console
 
       NAME            CSV                              APPROVAL   APPROVED
-      install-wwhfj   gpu-operator-certified.v22.9.0   Manual     false
+      install-4fpqq   gpu-operator-certified.v26.3.3   Manual     false
 
 #. Approve the install plan using the CLI commands:
 
@@ -175,7 +181,7 @@ As a cluster administrator, you can install the **NVIDIA GPU Operator** using th
 
 #. Optional: Verify the successful install in the web console. The display changes to:
 
-   .. image:: graphics/cluster_policy_suceed.png
+   .. image:: graphics/cluster_policy_succeed.png
 
 .. _create-cluster-policy:
 
@@ -187,13 +193,18 @@ When you install the **NVIDIA GPU Operator** in the OpenShift Container Platform
 
 .. note:: If you create a ClusterPolicy that contains an empty specification such as ``spec{}``, the ClusterPolicy fails to deploy.
 
+You must set the driver version when you create the cluster policy on a newly installed OpenShift Container Platform 5.0 cluster.
+Newly installed clusters use RHCOS 10 nodes, and the default driver image does not work on these nodes.
+A cluster that you upgraded from OpenShift 4.x keeps RHCOS 9 nodes and is not affected.
+Refer to :ref:`openshift-known-issues-ocp5-default-driver`.
+
 As a cluster administrator, you can create a ClusterPolicy using the OpenShift Container Platform CLI or the web console. Also, these steps differ
 when using **NVIDIA vGPU**. Refer to the appropriate sections below.
 
 .. _create-cluster-policy-web-console:
 
 Create the cluster policy using the web console
------------------------------------------------
+===============================================
 
 #. In the OpenShift Container Platform web console, from the side menu, select **Ecosystem** > **Installed Operators** (for versions before 4.20, look for **Operators** > **Installed Operators**), and click **NVIDIA GPU Operator**.
 
@@ -201,15 +212,15 @@ Create the cluster policy using the web console
 
    .. note:: You can use this screen to customize the ClusterPolicy. However, the default values are sufficient to get the GPU configured and running in most cases.
 
-   .. note:: For OpenShift 4.12 with GPU Operator 25.3.1 or later, you must expand the **Driver** section and set the following fields:
+#. Expand the **Driver** section and set the following fields:
 
-      - **version**: 570.172.08 (or another supported version)
-      - **image**: driver (or another supported image)
-      - **repository**: nvcr.io/nvidia (or another supported repository)
+   - **repository**: ``nvcr.io/nvidia``
+   - **image**: ``driver``
+   - **version**: ``${recommended}``
 
 #. Click **Create**.
 
-   At this point, the GPU Operator proceeds and installs all the required components to set up the NVIDIA GPUs in the OpenShift 4 cluster. Wait at least 10 to 20 minutes before troubleshooting because this process can take some time to finish.
+   At this point, the GPU Operator proceeds and installs all the required components to set up the NVIDIA GPUs in the OpenShift cluster. Wait at least 10 to 20 minutes before troubleshooting because this process can take some time to finish.
 
 #. The status of the newly deployed ClusterPolicy *gpu-cluster-policy* for the NVIDIA GPU Operator changes to ``State:ready`` when the installation succeeds.
 
@@ -218,26 +229,27 @@ Create the cluster policy using the web console
 .. _verify-gpu-operator-install-ocp:
 
 Create the cluster policy using the CLI
----------------------------------------
+=======================================
 
-
-#. Create the ClusterPolicy:
+#. Create the ClusterPolicy file:
 
    .. code-block:: console
 
-      $ oc get csv -n nvidia-gpu-operator $STARTING_CSV -o jsonpath='{.metadata.annotations.alm-examples}' | jq -r 'map(select(.kind == "ClusterPolicy")) | .[0]' > clusterpolicy.json 
+      $ oc get csv -n nvidia-gpu-operator $STARTING_CSV -o jsonpath='{.metadata.annotations.alm-examples}' | jq -r 'map(select(.kind == "ClusterPolicy")) | .[0]' > clusterpolicy.json
 
    .. note:: $STARTING_CSV is the value of the ``startingCSV`` field in the ``Subscription`` CR sample created in the :ref:`install-gpu-ocp` section.
 
-   .. note:: For OpenShift 4.12 with GPU Operator 25.3.1 or later, modify the ``clusterpolicy.json`` file to specify ``driver.licensingConfig``, ``driver.repository``, ``driver.image``, ``driver.version``, and ``driver.imagePullSecrets`` (optional). The following snippet is shown as an example. Change values accordingly. Refer to :ref:`operator-release-notes` for recommended driver versions.
+#. Set the driver fields in the ``clusterpolicy.json`` file:
 
    .. code-block:: json
 
-         "driver": {
-              "repository": "nvcr.io/nvidia",
-              "image": "driver",
-              "version": "570.172.08"
-         }
+      "driver": {
+          "repository": "nvcr.io/nvidia",
+          "image": "driver",
+          "version": "${recommended}"
+      }
+
+#. Create the ClusterPolicy:
 
    .. code-block:: console
 
@@ -252,7 +264,7 @@ Create the ClusterPolicy instance with NVIDIA vGPU
 ***************************************************************************
 
 Prerequisites
---------------
+==============
 
 Before creating the ClusterPolicy for NVIDIA vGPU, ensure the following:
 
@@ -282,7 +294,7 @@ Before creating the ClusterPolicy for NVIDIA vGPU, ensure the following:
          -n nvidia-gpu-operator
 
 Create the cluster policy using the web console
------------------------------------------------
+===============================================
 
 #. In the OpenShift Container Platform web console, from the side menu, select **Ecosystem** > **Installed Operators** and select **NVIDIA GPU Operator**.
    In versions before 4.20, navigate to **Operators** > **Installed Operators** and select **NVIDIA GPU Operator**.
@@ -290,8 +302,8 @@ Create the cluster policy using the web console
 #. Select the **ClusterPolicy** tab, then click **Create ClusterPolicy**. The platform assigns the default name *gpu-cluster-policy*.
 
 #. Under the  **NVIDIA GPU/vGPU Driver config** section fill in the following information
-   
-   * Specify the ``secretName`` as the name of the licensing ``Secret`` created during the prerequisite steps for NVIDIA vGPU (for example, ``licensing-config``). 
+
+   * Specify the ``secretName`` as the name of the licensing ``Secret`` created during the prerequisite steps for NVIDIA vGPU (for example, ``licensing-config``).
 
    .. note::
 
@@ -304,7 +316,7 @@ Create the cluster policy using the web console
 
 #. Click **Create**.
 
-   At this point, the GPU Operator proceeds and installs all the required components to set up the NVIDIA GPUs in the OpenShift 4 cluster. Wait at least 10 to 20 minutes before troubleshooting because this process can take some time to finish.
+   At this point, the GPU Operator proceeds and installs all the required components to set up the NVIDIA GPUs in the OpenShift cluster. Wait at least 10 to 20 minutes before troubleshooting because this process can take some time to finish.
 
 #. The status of the newly deployed ClusterPolicy *gpu-cluster-policy* for the NVIDIA GPU Operator changes to ``State:ready`` when the installation succeeds.
 
@@ -313,13 +325,13 @@ Create the cluster policy using the web console
 
 
 Create the cluster policy using the CLI
----------------------------------------
+=======================================
 
 #. Create the ClusterPolicy:
 
    .. code-block:: console
 
-      $ oc get csv -n nvidia-gpu-operator $STARTING_CSV -o jsonpath='{.metadata.annotations.alm-examples}' | jq -r 'map(select(.kind == "ClusterPolicy")) | .[0]') > clusterpolicy.json 
+      $ oc get csv -n nvidia-gpu-operator $STARTING_CSV -o jsonpath='{.metadata.annotations.alm-examples}' | jq -r 'map(select(.kind == "ClusterPolicy")) | .[0]') > clusterpolicy.json
 
    .. note:: $STARTING_CSV is the value of the ``startingCSV`` field in the ``Subscription`` CR sample created in the :ref:`install-gpu-ocp` section.
 

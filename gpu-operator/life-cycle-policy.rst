@@ -29,7 +29,7 @@ NVIDIA GPU Operator Versioning
 NVIDIA GPU Operator is versioned following the calendar versioning convention.
 
 The version follows the pattern ``YY.MM.PP``, such as 23.6.0, 23.6.1, and 23.9.0.
-The first two fields, ``YY.MM`` identify a major version and indicates when the major version was initially released.
+The first two fields, ``YY.MM``, identify a major version and indicate when the major version was initially released.
 The third field, ``PP``, identifies the patch version of the major version.
 Patch releases typically include critical bug and CVE fixes, but can include minor features.
 
@@ -39,7 +39,7 @@ NVIDIA GPU Operator Life Cycle
 ******************************
 
 When a new major version of NVIDIA GPU Operator is released, the previous major version enters deprecated support and only receives patch release updates for critical bug and CVE fixes.
-All prior major versions enter end of support and are no longer supported and do not receive patch release updates.
+All prior major versions reach end of support and no longer receive patch release updates.
 
 The product life cycle and versioning are subject to change in the future.
 
@@ -53,13 +53,13 @@ The product life cycle and versioning are subject to change in the future.
    * - GPU Operator Version
      - Status
 
-   * - 26.3.x
+   * - 26.7.x
      - Supported
 
-   * - 25.10.x
+   * - 26.3.x
      - Deprecated
 
-   * - 25.3.x and lower
+   * - 25.10.x and lower
      - End of Support
 
 
@@ -80,7 +80,7 @@ When post-release testing confirms support for newer versions of operands, these
 Refer to :ref:`Upgrading the NVIDIA GPU Operator` for more information.
 
 .. note::
-  All the following components are supported as :ref:`government-ready <install-gpu-operator-gov-ready>` in the NVIDIA GPU Operator v26.3, except for NVIDIA GDS Driver, NVIDIA Confidential Computing Manager, and NVIDIA GDRCopy Driver.
+  All of the following components are supported as :ref:`government-ready <install-gpu-operator-gov-ready>` in the NVIDIA GPU Operator v26.7, except for NVIDIA GDS Driver, NVIDIA Confidential Computing Manager, and NVIDIA GDRCopy Driver.
 
 **D** = Default driver, **R** = Recommended driver
 
@@ -88,96 +88,120 @@ Refer to :ref:`Upgrading the NVIDIA GPU Operator` for more information.
    :header-rows: 2
 
    * - :rspan:`1` Component
-     - :cspan:`1` GPU Operator Version
+     - :cspan:`3` GPU Operator Version
 
-   * - v26.3.0
-     - v26.3.1
+   * - v26.7.0
+     - v26.7.1
+     - v26.7.2
+     - v26.7.3
 
-   * - NVIDIA GPU Driver |ki|_
-     - | `595.71.05 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-71-05/index.html>`_
-       | `595.58.03 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-58-03/index.html>`_
-       | `590.48.01 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-590-48-01/index.html>`_
-       | `580.159.03 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-159-03/index.html>`_ (**R**)
-       | `580.126.20 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-126-20/index.html>`_ (**D**)
-       | `570.211.01 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-570-211-01/index.html>`_
-       | `535.309.01 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-535-309-01/index.html>`_
-       | `535.288.01 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-535-288-01/index.html>`_
-     - | `595.71.05 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-71-05/index.html>`_
-       | `595.58.03 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-58-03/index.html>`_
-       | `590.48.01 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-590-48-01/index.html>`_
-       | `580.159.03 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-159-03/index.html>`_ (**R**)
-       | `580.126.20 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-126-20/index.html>`_ (**D**)
-       | `570.211.01 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-570-211-01/index.html>`_
-       | `535.309.01 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-535-309-01/index.html>`_
-       | `535.288.01 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-535-288-01/index.html>`_
+   * - NVIDIA GPU Driver
+     - | `610.57.04 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-610-57-04/index.html>`_
+       | `595.91.07 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-91-07/index.html>`_ (**R**, **D**)
+       | `580.173.02 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-173-02/index.html>`_
+     - | `615.71.09 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-615-71-09/index.html>`_
+       | `610.57.04 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-610-57-04/index.html>`_
+       | `595.91.07 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-91-07/index.html>`_ (**R**, **D**)
+       | `580.173.02 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-173-02/index.html>`_
+     - | `615.71.10 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-615-71-10/index.html>`_ (**R**)
+       | `615.71.09 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-615-71-09/index.html>`_
+       | `610.57.04 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-610-57-04/index.html>`_
+       | `595.112.07 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-112-07/index.html>`_
+       | `595.91.07 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-91-07/index.html>`_ (**D**)
+       | `580.196.07 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-196-07/index.html>`_
+       | `580.173.02 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-173-02/index.html>`_
+     - | `620.70.10 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-620-70-10/index.html>`_ (**R**)
+       | `620.70.06 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-620-70-06/index.html>`_
+       | `615.71.10 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-615-71-10/index.html>`_
+       | `615.71.09 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-615-71-09/index.html>`_
+       | `610.57.04 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-610-57-04/index.html>`_
+       | `595.112.13 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-112-13/index.html>`_
+       | `595.112.07 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-112-07/index.html>`_
+       | `595.91.07 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-595-91-07/index.html>`_ (**D**)
+       | `580.196.11 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-196-11/index.html>`_
+       | `580.196.07 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-196-07/index.html>`_
+       | `580.173.02 <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-173-02/index.html>`_
 
    * - NVIDIA Driver Manager for Kubernetes
-     - `v0.10.0 <https://ngc.nvidia.com/catalog/containers/nvidia:cloud-native:k8s-driver-manager>`__
+     - `v0.12.0 <https://ngc.nvidia.com/catalog/containers/nvidia:cloud-native:k8s-driver-manager>`__
+     - :cspan:`2` `v0.12.1 <https://ngc.nvidia.com/catalog/containers/nvidia:cloud-native:k8s-driver-manager>`__
 
    * - NVIDIA Container Toolkit
-     - `1.19.0 <https://github.com/NVIDIA/nvidia-container-toolkit/releases>`__
+     - `1.20.0 <https://github.com/NVIDIA/nvidia-container-toolkit/releases>`__
+     - :cspan:`1` `1.20.1 <https://github.com/NVIDIA/nvidia-container-toolkit/releases>`__
+     - `1.20.2 <https://github.com/NVIDIA/nvidia-container-toolkit/releases>`__
 
-   * - NVIDIA Kubernetes Device Plugin
-     - `0.19.0 <https://github.com/NVIDIA/k8s-device-plugin/releases>`__
+   * - NVIDIA Device Plugin for Kubernetes
+     - `0.20.0 <https://github.com/NVIDIA/k8s-device-plugin/releases>`__
+     - :cspan:`1` `0.20.1 <https://github.com/NVIDIA/k8s-device-plugin/releases>`__
+     - `0.20.2 <https://github.com/NVIDIA/k8s-device-plugin/releases>`__
+
+   * - DRA Driver for NVIDIA GPUs
+     - :cspan:`1` `v0.5.0 <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/releases/tag/v0.5.0>`__
+     - :cspan:`1` `v${dra_version} <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/releases/tag/v${dra_version}>`__
 
    * - DCGM Exporter
-     - `v4.5.1-4.8.0 <https://github.com/NVIDIA/dcgm-exporter/releases>`__
+     - `v4.6.0-4.8.3 <https://github.com/NVIDIA/dcgm-exporter/releases>`__
+     - :cspan:`1` `v4.6.1-4.8.4 <https://github.com/NVIDIA/dcgm-exporter/releases>`__
+     - `v4.7.0-4.9.0 <https://github.com/NVIDIA/dcgm-exporter/releases>`__
 
    * - Node Feature Discovery
-     - `v0.18.3 <https://github.com/kubernetes-sigs/node-feature-discovery/releases/>`__
+     - :cspan:`2` `v0.19.0 <https://github.com/kubernetes-sigs/node-feature-discovery/releases/>`__
+     - `v0.20.1 <https://github.com/kubernetes-sigs/node-feature-discovery/releases/>`__
 
    * - | NVIDIA GPU Feature Discovery
        | for Kubernetes
-     - `0.19.0 <https://github.com/NVIDIA/k8s-device-plugin/releases>`__
+     - `0.20.0 <https://github.com/NVIDIA/k8s-device-plugin/releases>`__
+     - :cspan:`1` `0.20.1 <https://github.com/NVIDIA/k8s-device-plugin/releases>`__
+     - `0.20.2 <https://github.com/NVIDIA/k8s-device-plugin/releases>`__
 
    * - NVIDIA MIG Manager for Kubernetes
-     - `0.14.0 <https://github.com/NVIDIA/mig-parted/blob/main/CHANGELOG.md>`__
+     - `0.15.0 <https://github.com/NVIDIA/mig-parted/blob/main/CHANGELOG.md>`__
+     - :cspan:`1` `0.15.1 <https://github.com/NVIDIA/mig-parted/blob/main/CHANGELOG.md>`__
+     - `0.15.2 <https://github.com/NVIDIA/mig-parted/blob/main/CHANGELOG.md>`__
 
    * - DCGM
-     - `4.5.2-1 <https://docs.nvidia.com/datacenter/dcgm/latest/release-notes/changelog.html>`__
+     - `4.6.0-1 <https://docs.nvidia.com/datacenter/dcgm/latest/release-notes/changelog.html>`__
+     - :cspan:`1` `4.6.1-1 <https://docs.nvidia.com/datacenter/dcgm/latest/release-notes/changelog.html>`__
+     - `4.7.0 <https://docs.nvidia.com/datacenter/dcgm/latest/release-notes/changelog.html>`__
 
    * - Validator for NVIDIA GPU Operator
-     - v26.3.0
-     - v26.3.1
+     - v26.7.0
+     - v26.7.1
+     - v26.7.2
+     - v26.7.3
 
    * - NVIDIA KubeVirt GPU Device Plugin
-     - `v1.5.0 <https://github.com/NVIDIA/kubevirt-gpu-device-plugin>`__
+     - :cspan:`2` `v1.6.0 <https://github.com/NVIDIA/kubevirt-gpu-device-plugin>`__
+     - `v1.6.1 <https://github.com/NVIDIA/kubevirt-gpu-device-plugin>`__
 
    * - NVIDIA vGPU Device Manager
-     - `v0.4.2 <https://github.com/NVIDIA/vgpu-device-manager>`__
+     - `v0.5.0 <https://github.com/NVIDIA/vgpu-device-manager>`__
+     - :cspan:`1` `v0.5.1 <https://github.com/NVIDIA/vgpu-device-manager>`__
+     - `v0.5.2 <https://github.com/NVIDIA/vgpu-device-manager>`__
 
    * - NVIDIA GDS Driver |gds|_
-     - `2.27.3 <https://github.com/NVIDIA/gds-nvidia-fs/releases>`__
+     - :cspan:`3` `2.29.4 <https://github.com/NVIDIA/gds-nvidia-fs/releases>`__
 
    * - | NVIDIA Confidential Computing
        | Manager for Kubernetes
-     - `v0.3.0 <https://github.com/NVIDIA/k8s-cc-manager/releases>`__
-     - `v0.4.0 <https://github.com/NVIDIA/k8s-cc-manager/releases>`__
+     - `v0.4.3 <https://github.com/NVIDIA/k8s-cc-manager/releases>`__
+     - :cspan:`1` `v0.4.4 <https://github.com/NVIDIA/k8s-cc-manager/releases>`__
+     - `v0.4.5 <https://github.com/NVIDIA/k8s-cc-manager/releases>`__
 
    * - NVIDIA GDRCopy Driver
-     - `v2.5.1 <https://github.com/NVIDIA/gdrcopy/releases>`__
-     - `v2.5.2 <https://github.com/NVIDIA/gdrcopy/releases>`__
+     - :cspan:`3` `v2.6 <https://github.com/NVIDIA/gdrcopy/releases>`__
 
    * - NVIDIA Kata Sandbox Device Plugin
-     - `v0.0.2 <https://github.com/NVIDIA/sandbox-device-plugin/releases>`__
-     - `v0.0.3 <https://github.com/NVIDIA/sandbox-device-plugin/releases>`__
-
-.. _known-issue:
-
-   :sup:`1`
-   Known Issue: For drivers 570.124.06, 570.133.20, 570.148.08, and 570.158.01,
-   GPU workloads cannot be scheduled on nodes that have a mix of MIG slices and full GPUs. 
-   This manifests as GPU pods getting stuck indefinitely in the ``Pending`` state. 
-   NVIDIA recommends that you upgrade the driver to version 580.65.06 or later to resolve this issue.
-   For more detailed information, see GitHub issue https://github.com/NVIDIA/gpu-operator/issues/1361.
-
+     - :cspan:`2` `v0.0.5 <https://github.com/NVIDIA/sandbox-device-plugin/releases>`__
+     - `v0.0.7 <https://github.com/NVIDIA/sandbox-device-plugin/releases>`__
 
 .. _gds-open-kernel:
 
    :sup:`2`
    This release of the GDS driver requires that you use the NVIDIA Open GPU Kernel module driver for the GPUs.
    Refer to :doc:`gpu-operator-rdma` for more information.
-   
+
 .. note::
 
    - Driver version could be different with NVIDIA vGPU, as it depends on the driver
@@ -185,4 +209,3 @@ Refer to :ref:`Upgrading the NVIDIA GPU Operator` for more information.
    - The GPU Operator is supported on all active NVIDIA data center production drivers.
      Refer to `Supported Drivers and CUDA Toolkit Versions <https://docs.nvidia.com/datacenter/tesla/drivers/index.html#supported-drivers-and-cuda-toolkit-versions>`_
      for more information.
-

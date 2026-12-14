@@ -33,6 +33,824 @@ Refer to the :ref:`GPU Operator Component Matrix` for a list of software compone
 
 ----
 
+.. _v26.7.3:
+
+26.7.3
+======
+
+Breaking Changes
+----------------
+
+* DCGM Exporter 4.9.0 renames the default metrics to the DCGM 4.7 field names, and 11 of the renamed metrics change units.
+  For example, ``DCGM_FI_DEV_GPU_UTIL`` (percent) becomes ``DCGM_FI_DEV_GPU_UTIL_RATIO`` (0 to 1), and ``DCGM_FI_DEV_FB_USED`` (MiB) becomes ``DCGM_FI_DEV_FB_USED_BYTES`` (bytes).
+  The driver-version label on every metric changes from ``DCGM_FI_DRIVER_VERSION`` to ``DCGM_FI_SYSTEM_DRIVER_VERSION``.
+  Update dashboards, alerts, and queries that reference the previous metric or label names.
+  Refer to the `DCGM Exporter 4.9.0 release notes <https://github.com/NVIDIA/dcgm-exporter/releases/tag/4.9.0>`__ for the complete list.
+
+New Features
+------------
+
+* Updated software component versions:
+
+  - NVIDIA Container Toolkit v1.20.2
+  - NVIDIA Device Plugin for Kubernetes v0.20.2
+  - NVIDIA DCGM Exporter v4.7.0-4.9.0
+  - NVIDIA DCGM 4.7.0
+  - Node Feature Discovery v0.20.1
+  - NVIDIA MIG Manager for Kubernetes v0.15.2
+  - NVIDIA GPU Feature Discovery for Kubernetes v0.20.2
+  - NVIDIA vGPU Device Manager v0.5.2
+  - NVIDIA KubeVirt GPU Device Plugin v1.6.1
+  - NVIDIA Kata Sandbox Device Plugin v0.0.7
+  - NVIDIA Confidential Computing Manager for Kubernetes v0.4.5
+
+* Added support for Red Hat OpenShift Container Platform 5.0.
+  For new installations that use RHCOS 10 nodes, you must specify the driver repository, image, and version in the cluster policy.
+  For upgrades that continue to use RHCOS 9 nodes, specifying the driver fields is optional.
+  Refer to :ref:`create-cluster-policy`.
+
+* The Operator supports the DCGM 4.7 metric names in DCGM Exporter v4.7.0-4.9.0.
+  The default metrics file is ``/etc/dcgm-exporter/default-counters.csv``.
+  On OpenShift, the Operator's GPU monitoring rules support both the previous and renamed metrics.
+  The recorded ``accelerator_*`` metric names, values, and units are preserved for dashboards and alerts.
+  (`GPU Operator PR #3110 <https://github.com/NVIDIA/gpu-operator/pull/3110>`__)
+
+* When CDI is enabled, the Operator rejects a device plugin ``DEVICE_LIST_STRATEGY`` environment variable that does not include ``cdi-annotations`` or ``cdi-cri``.
+  The Operator reports the error when reconciling the cluster policy, so you no longer discover the misconfiguration when GPU pods fail to start.
+  (`GPU Operator PR #3081 <https://github.com/NVIDIA/gpu-operator/pull/3081>`__)
+
+Fixed Issues
+------------
+
+* Fixed an issue where upgrading from GPU Operator v26.3.x deleted existing NVIDIA driver daemon sets and removed driver pods from GPU nodes.
+  The Operator now waits until GPU nodes have driver owner labels and then upgrades the driver pods according to the driver upgrade policy.
+  (`GPU Operator PR #3157 <https://github.com/NVIDIA/gpu-operator/pull/3157>`__, `Issue #3155 <https://github.com/NVIDIA/gpu-operator/issues/3155>`__)
+
+* Fixed an issue where host commands ran the container BusyBox implementation instead of the host binary.
+  This issue prevented the ``modprobe`` command from loading kernel-module soft dependencies.
+  Using the host binary ensures that dependencies, such as ``vfio_iommu_type1``, are loaded.
+  The specified module is required for KubeVirt GPU passthrough.
+  (`GPU Operator PR #3138 <https://github.com/NVIDIA/gpu-operator/pull/3138>`__)
+
+* Fixed an issue where an ``NVIDIADriver`` resource with ``kernelModuleType: auto`` failed validation when GPUDirect Storage was enabled.
+  (`GPU Operator PR #3115 <https://github.com/NVIDIA/gpu-operator/pull/3115>`__, `Issue #3114 <https://github.com/NVIDIA/gpu-operator/issues/3114>`__)
+
+* Fixed an issue where driver pods on RHEL hosts did not mount the host subscription files when you configured a custom driver repository with ``repoConfig``.
+  Driver pods also start when subscription paths are missing on RHEL, SLES, and SL Micro hosts.
+  (`GPU Operator PR #3109 <https://github.com/NVIDIA/gpu-operator/pull/3109>`__, `Issue #2817 <https://github.com/NVIDIA/gpu-operator/issues/2817>`__)
+
+* Fixed an issue where container annotations from the NVIDIA Device Plugin did not reach the container runtime when CDI was enabled.
+  The Operator now configures the CDI annotation prefixes in the NVIDIA Container Toolkit container.
+  (`GPU Operator PR #3088 <https://github.com/NVIDIA/gpu-operator/pull/3088>`__)
+
+* Fixed an issue where operands could start while the NVIDIA kernel module was loading or unloading.
+  Operands now wait until the kernel module finishes initializing.
+  (`GPU Operator PR #2959 <https://github.com/NVIDIA/gpu-operator/pull/2959>`__)
+
+* Fixed an issue where DCGM Exporter could restart before completing initialization on nodes with many GPUs or large metrics configurations.
+  The startup probe waits up to five minutes for initialization to complete before liveness checks begin.
+  (`GPU Operator PR #3158 <https://github.com/NVIDIA/gpu-operator/pull/3158>`__)
+
+.. _v26.7.3-known-issues:
+
+Known Issues
+------------
+
+* Upgrading the driver from version 595.91.07 to 615 or 620 without rebooting the node leaves the GPUs unusable.
+
+  The driver logs can include ``RmInitAdapter failed`` and the ``nvidia-smi`` command can report ``No devices were found``.
+  The driver upgrade does not complete.
+
+  To work around this issue, reboot the node after the driver pod with the new driver version starts.
+  Alternatively, remain on an older driver version.
+
+.. _v26.7.3-driver-manager-override:
+
+* The default driver and driver manager versions are unchanged from GPU Operator 26.7.1 and 26.7.2.
+  Upgrading from those releases avoids a disruptive driver reinstallation when both versions remain unchanged
+  Upgrading from 26.7.0 with the default values updates the driver manager and triggers a disruptive driver reinstallation.
+  This disruption occurs even though the NVIDIA driver version is unchanged.
+  Refer to the :ref:`known issue for upgrades from 26.7.0 <v26.7.1-driver-manager-upgrade>`.
+
+  However, the following deployments need NVIDIA Driver Manager for Kubernetes v0.13.0:
+
+  - Clusters that use the DRA Driver for NVIDIA GPUs.
+  - Nodes configured for GPU passthrough with ``vfio-pci``.
+
+  To upgrade the driver manager, specify ``--set driver.manager.version=v0.13.0`` with Helm, or set ``spec.driver.manager.version`` to ``v0.13.0`` in the cluster policy.
+  Changing the driver manager image triggers a :ref:`driver upgrade <gpu-driver-upgrades>` on each node and can evict GPU workloads even when the NVIDIA driver version is unchanged.
+
+* On systems with NVLink 5 or later, GPU driver pods can prevent containerized DOCA-OFED updates from completing.
+  Refer to the :ref:`v26.7.2-known-issues` for details and the workaround.
+
+* On NVIDIA B200 systems running OpenShift with standalone DCGM 4.7.0, DCGM Exporter 4.9.0 can enter ``CrashLoopBackOff`` when a custom metrics CSV includes ``DCGM_FI_PROF_NVLINK_TX_BYTES``.
+  The exporter fails to initialize the NVLink collector and reports ``This request is serviced by a module of DCGM that is not currently loaded``.
+  GPU metrics are unavailable while the exporter repeatedly restarts.
+  Do not add ``DCGM_FI_PROF_NVLINK_TX_BYTES`` to a custom metrics file.
+
+* On OpenShift, enabling the NRI plugin through a cluster policy update before the NVIDIA driver and NVIDIA Container Toolkit finish initializing after a node reboot can leave standalone DCGM running without GPU access.
+  DCGM Exporter then enters ``CrashLoopBackOff``, and GPU metrics remain unavailable.
+  To work around this issue, use NVIDIA Driver Manager for Kubernetes v0.13.0.
+  Refer to the :ref:`Driver Manager image override instructions <v26.7.3-driver-manager-override>` for the settings and the driver-upgrade consequence.
+
+* On OpenShift in an air-gapped environment, some containers prevent mirroring to Red Hat Quay with ``oc-mirror``.
+  Refer to :ref:`openshift-known-issues-oc-mirror-quay`.
+
+* Clusters that use the DRA Driver for NVIDIA GPUs have the following known issues:
+
+  - The DRA driver needs NVIDIA Driver Manager for Kubernetes v0.13.0.
+    Refer to the :ref:`Driver Manager image override instructions <v26.7.3-driver-manager-override>`.
+  - On NVIDIA Ampere GPUs, such as A100 and A30, with MIG mode and the ``DynamicMIG`` feature gate enabled, the DRA validator and DCGM Exporter pods remain pending.
+    Ampere GPUs cannot change MIG mode without a GPU reset, so the DRA driver does not publish the full GPU that these pods request.
+    Refer to `Issue #1580 <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/issues/1580>`__.
+
+.. _v26.7.3-post-release-documentation-updates:
+
+Post-Release Documentation Updates
+----------------------------------
+
+* Added the :ref:`known issue for upgrades from 26.7.0 <v26.7.1-driver-manager-upgrade>` to the :ref:`known issues` section.
+* Added 580.196.11, 595.112.13, and 620.70.10 to the supported driver versions in the :ref:`operator-component-matrix`.
+  The 580.196.11 and 595.112.13 drivers include security fixes.
+  The 620.70.10 driver adds support for NVIDIA Vera Rubin NVL72.
+
+  The driver containers for these versions support RHEL 9 and RHEL 10 hosts that run the 64k-page kernel.
+* Added NVIDIA Vera Rubin NVL72 to the :ref:`Supported NVIDIA GPUs and Systems` table on the Platform Support page.
+* Added 620.70.06 to the supported driver versions in the :ref:`operator-component-matrix`.
+* Added containerd 2.4 to the :ref:`supported-container-runtimes`.
+* Clarified how to use the ``-rhel9`` image tag suffix for conventional driver, vGPU guest driver, and vGPU Manager images on OpenShift 4.19 through 4.22.
+  The vGPU Manager build examples previously set ``OS_TAG`` to ``rhel9.6`` for OpenShift 4.19 through 4.21 and ``rhel9.8`` for OpenShift 4.22.
+  The build instructions now use ``OS_TAG=rhel9`` for all four releases.
+  Refer to :external+ocp:doc:`steps-overview`, :external+ocp:doc:`nvaie-with-ocp`, and :external+ocp:doc:`openshift-virtualization`.
+
+----
+
+.. _v26.7.2:
+
+26.7.2
+======
+
+New Features
+------------
+
+* Updated software component versions:
+
+  - DRA Driver for NVIDIA GPUs v0.5.1
+
+Improvements
+------------
+
+* The NVIDIA DCGM and NVIDIA DCGM Exporter daemon sets, pods, and services now include the ``app.kubernetes.io/component`` label with the value ``nvidia-dcgm`` or ``nvidia-dcgm-exporter``.
+  The label applies to deployments managed by the ``ClusterPolicy`` resource and by the ``GPUCluster`` resource.
+  If you specify the ``app.kubernetes.io/component`` label in the ``daemonsets.labels`` field, the Operator does not apply your value to operands that already have the label, such as NVIDIA DCGM, NVIDIA DCGM Exporter, and the NVIDIA GPU Driver.
+  The Operator logs a message when it skips a conflicting value.
+  (`GPU Operator PR #3017 <https://github.com/NVIDIA/gpu-operator/pull/3017>`__)
+
+Fixed Issues
+------------
+
+* Fixed an issue on Red Hat OpenShift Container Platform where workloads that request MPS sharing remained in the ``ContainerCreating`` state when you install the DRA Driver for NVIDIA GPUs with the ``GPUCluster`` resource and enable the ``MPSSupport`` feature gate.
+  The MPS control daemon now runs with the DRA driver service account, and the ``nvidia-dra-driver`` SCC now allows host PID access.
+  (`GPU Operator PR #3008 <https://github.com/NVIDIA/gpu-operator/pull/3008>`__)
+
+* Fixed an issue on Red Hat OpenShift Container Platform where ComputeDomain daemon pods failed to start when you install the DRA Driver for NVIDIA GPUs with the ``GPUCluster`` resource and use ComputeDomains.
+  The ComputeDomain daemon service account can now use the ``anyuid`` SCC, and the ComputeDomain daemon role can now delete ``ComputeDomainClique`` resources.
+  (`GPU Operator PR #3011 <https://github.com/NVIDIA/gpu-operator/pull/3011>`__, `Issue #3010 <https://github.com/NVIDIA/gpu-operator/issues/3010>`__)
+
+* Fixed an issue where changing a node label used in an ``NVIDIADriver`` node selector did not always reassign the node to the matching NVIDIA driver resource.
+  The Operator now reconciles driver ownership when any label in any NVIDIA driver node selector is added, changed, or removed.
+  (`GPU Operator PR #3003 <https://github.com/NVIDIA/gpu-operator/pull/3003>`__, `Issue #3004 <https://github.com/NVIDIA/gpu-operator/issues/3004>`__)
+
+* Fixed an issue where the MPS control daemon did not reload after an MPS sharing configuration change.
+  The configuration manager now signals the ``mps-control-daemon`` process by the process name that the container starts.
+  (`GPU Operator PR #2974 <https://github.com/NVIDIA/gpu-operator/pull/2974>`__)
+
+* Fixed an issue where the Operator could not update recurring Kubernetes events, such as ``GPUDriverUpgrade`` events.
+  The Operator cluster role now includes the ``patch`` verb for events.
+  (`GPU Operator PR #2995 <https://github.com/NVIDIA/gpu-operator/pull/2995>`__)
+
+* Fixed an issue where OLM installations on Arm64 GPU nodes failed to start NVIDIA vGPU Device Manager with ``Exec format error``.
+  The OLM bundle now pins the multi-architecture image index digest for NVIDIA vGPU Device Manager v0.5.1.
+  (`GPU Operator PR #3013 <https://github.com/NVIDIA/gpu-operator/pull/3013>`__, `Issue #3012 <https://github.com/NVIDIA/gpu-operator/issues/3012>`__)
+
+* Fixed an issue where Operator Lifecycle Manager (OLM) upgrades could fail with ``spec.default: Required value`` when validating existing ``NVIDIADriver`` resources.
+  The ``spec.default`` and ``spec.driverType`` fields are now optional, with defaults of ``false`` and ``gpu``, respectively.
+  (`GPU Operator PR #3046 <https://github.com/NVIDIA/gpu-operator/pull/3046>`__)
+
+.. _v26.7.2-known-issues:
+
+Known Issues
+------------
+
+* When GPU Operator and Network Operator manage containerized drivers on the same nodes, GPU driver pods can remain running during a DOCA-OFED update.
+  The issue can occur on GPU nodes with NVLink 5 or later, such as NVIDIA HGX B200 and HGX B300 systems.
+
+  On these systems, the GPU driver container starts the NVLink Subnet Manager (``nvlsm``) service alongside NVIDIA Fabric Manager.
+    While running, ``nvlsm`` holds a reference to the ``ib_umad`` kernel module.
+    This reference prevents the DOCA-OFED driver container from proceeding with installation.
+
+  NVIDIA recommends the following alternatives before using this workaround:
+  - Install the DOCA-OFED driver on the host and not use a containerized driver.
+  - Use the _inbox_ drivers provided by the operating system.
+  - These alternatives are not applicable to OpenShift Container Platform.
+
+  If neither of the preceding alternatives are viable, use this workaround.
+
+  As a workaround, use GPU Operator v26.7.2 or later and configure a non-default ``NVIDIADriver`` resource with the ``network.nvidia.com/operator.mofed.wait`` node label in its selector.
+  Do not configure a default NVIDIA driver resource.
+  When Network Operator sets the label to ``"true"``, the node no longer matches the selector, and GPU Operator stops the GPU driver pod.
+  When the label returns to ``"false"``, GPU Operator restores driver ownership and schedules the GPU driver pod on the node.
+
+  Before you begin, configure Network Operator to manage the DOCA-OFED drivers and verify that your deployment meets the :ref:`DMA-BUF prerequisites <GPUDirect RDMA Prerequisites>`.
+  This workaround leaves the legacy ``nvidia-peermem`` kernel module disabled.
+  Log in with cluster administrator privileges and stop GPU workloads before changing driver management.
+
+  #. Enable NVIDIA driver custom resource management for your installation:
+
+     .. tab-set::
+
+        .. tab-item:: Kubernetes
+           :sync: kubernetes
+
+           For a new Helm installation, run the following command:
+
+           .. code-block:: console
+
+              $ helm install gpu-operator nvidia/gpu-operator \
+                  -n gpu-operator --create-namespace \
+                  --version=v26.7.2 \
+                  --set driver.nvidiaDriverCRD.enabled=true \
+                  --set driver.nvidiaDriverCRD.deployDefaultCR=false \
+                  --set driver.rdma.enabled=false
+
+           These arguments enable driver custom resource management, prevent the chart from creating a default driver resource, and disable the legacy ``nvidia-peermem`` kernel module.
+           For an existing Helm installation that uses cluster policy driver management, first complete :ref:`migrating-from-cluster-policy-driver-management`.
+           Then use the same three ``--set`` arguments with your Helm upgrade command, retaining your other Helm values.
+
+        .. tab-item:: OpenShift
+           :sync: openshift
+
+           List the cluster policy resources to find the name of your policy:
+
+           .. code-block:: console
+
+              $ oc get clusterpolicy
+
+           Edit the cluster policy resource:
+
+           .. code-block:: console
+
+              $ oc edit clusterpolicy <policy-name>
+
+           Set the following fields, retain the other settings, and save the resource:
+
+           .. code-block:: yaml
+
+              spec:
+                driver:
+                  useNvidiaDriverCRD: true
+                  rdma:
+                    enabled: false
+
+  #. Create a file, such as ``network-coordinated-driver.yaml``, with contents like the following example:
+
+     .. code-block:: yaml
+
+        apiVersion: nvidia.com/v1alpha1
+        kind: NVIDIADriver
+        metadata:
+          name: demo-network-coordinated-driver
+        spec:
+          default: false
+          repository: nvcr.io/nvidia
+          image: driver
+          version: "${recommended}"
+          nodeSelector:
+            network.nvidia.com/operator.mofed.wait: "false"
+
+     If you already manage these nodes with an ``NVIDIADriver`` resource, update that resource instead of creating another resource that selects the same nodes.
+     Add the coordination label to its node selector and set ``spec.default: false``, retaining the other driver settings and node selector labels.
+
+  #. Apply the driver manifest:
+
+     .. tab-set::
+
+        .. tab-item:: Kubernetes
+           :sync: kubernetes
+
+           .. code-block:: console
+
+              $ kubectl apply -f network-coordinated-driver.yaml
+
+        .. tab-item:: OpenShift
+           :sync: openshift
+
+           .. code-block:: console
+
+              $ oc apply -f network-coordinated-driver.yaml
+
+  #. Check for a default driver resource:
+
+     .. tab-set::
+
+        .. tab-item:: Kubernetes
+           :sync: kubernetes
+
+           .. code-block:: console
+
+              $ kubectl get nvidiadriver -o custom-columns=NAME:.metadata.name,DEFAULT:.spec.default
+
+        .. tab-item:: OpenShift
+           :sync: openshift
+
+           .. code-block:: console
+
+              $ oc get nvidiadriver -o custom-columns=NAME:.metadata.name,DEFAULT:.spec.default
+
+     Ensure no resource has ``DEFAULT`` set to ``true``.
+     If a default resource remains, update it to use ``spec.default: false`` and an appropriate node selector, or remove it after configuring the required non-default resources.
+     A default resource would act as a fallback when the coordination label is ``"true"``, preventing the GPU driver pods from stopping.
+
+  #. After the DOCA-OFED update, check the label on the GPU nodes:
+
+     .. tab-set::
+
+        .. tab-item:: Kubernetes
+           :sync: kubernetes
+
+           .. code-block:: console
+
+              $ kubectl get nodes -l nvidia.com/gpu.present=true -L network.nvidia.com/operator.mofed.wait
+
+        .. tab-item:: OpenShift
+           :sync: openshift
+
+           .. code-block:: console
+
+              $ oc get nodes -l nvidia.com/gpu.present=true -L network.nvidia.com/operator.mofed.wait
+
+     Verify that Network Operator has returned the label to ``"false"`` so that GPU Operator can restore driver ownership and scheduling.
+     A missing label does not match the selector and prevents the GPU driver pod from being scheduled.
+
+  #. Check that the GPU driver pods are running and all their containers are ready:
+
+     .. tab-set::
+
+        .. tab-item:: Kubernetes
+           :sync: kubernetes
+
+           .. code-block:: console
+
+              $ kubectl get pods -n gpu-operator -o wide
+
+        .. tab-item:: OpenShift
+           :sync: openshift
+
+           .. code-block:: console
+
+              $ oc get pods -n nvidia-gpu-operator -o wide
+
+
+Post-Release Documentation Updates
+----------------------------------
+
+* Added 580.196.07, 595.112.07, and 615.71.10 to the supported driver versions in the :ref:`operator-component-matrix`.
+
+----
+
+.. _v26.7.1:
+
+26.7.1
+======
+
+New Features
+------------
+
+* Updated software component versions:
+
+  - NVIDIA Driver Manager for Kubernetes v0.12.1
+  - NVIDIA Container Toolkit v1.20.1
+  - NVIDIA Device Plugin for Kubernetes v0.20.1
+  - NVIDIA DCGM Exporter v4.6.1-4.8.4
+  - NVIDIA DCGM 4.6.1-1
+  - NVIDIA MIG Manager for Kubernetes v0.15.1
+  - NVIDIA GPU Feature Discovery for Kubernetes v0.20.1
+  - NVIDIA vGPU Device Manager v0.5.1
+  - NVIDIA Confidential Computing Manager for Kubernetes v0.4.4
+
+* Added support for NVIDIA Data Center GPU Driver 615.71.09.
+
+* Helm installations can now configure the leader-election lease renewal deadline by setting the ``operator.leaderElection.renewDeadline`` Helm value.
+  This matches the configuration available with OLM installations.
+  (`GPU Operator PR #2902 <https://github.com/NVIDIA/gpu-operator/pull/2902>`__)
+
+* Containers can now enforce soft and hard per-GPU CUDA memory limits.
+  Set the ``NVIDIA_GPU_MEMORY_REQUEST`` and ``NVIDIA_GPU_MEMORY_LIMIT`` environment variables to specify the limits in MiB.
+  This feature requires an R615 or later driver.
+  (`Container Toolkit PR #2093 <https://github.com/NVIDIA/nvidia-container-toolkit/pull/2093>`__)
+
+Improvements
+------------
+
+* The deprecated ``spec.numNodes`` field is no longer required in a ``ComputeDomain`` resource.
+  When omitted, the field defaults to ``0``.
+  (`GPU Operator PR #2863 <https://github.com/NVIDIA/gpu-operator/pull/2863>`__)
+
+* The release image list now includes images used only by the OLM bundle, helping administrators mirror or allowlist every image required for an OLM installation.
+  (`GPU Operator PR #2927 <https://github.com/NVIDIA/gpu-operator/pull/2927>`__)
+
+* Containers using R615 or later drivers now automatically receive the GPU firmware files required at runtime when CDI is used.
+  (`Container Toolkit PR #2096 <https://github.com/NVIDIA/nvidia-container-toolkit/pull/2096>`__)
+
+Fixed Issues
+------------
+
+* Fixed an issue where GPU Feature Discovery could not update a ``NodeFeature`` resource when the ``OwnerReferencesPermissionEnforcement`` admission controller was enabled.
+  The GPU Feature Discovery role now permits deleting ``NodeFeature`` resources.
+  (`GPU Operator PR #2926 <https://github.com/NVIDIA/gpu-operator/pull/2926>`__, `Issue #2914 <https://github.com/NVIDIA/gpu-operator/issues/2914>`__)
+
+* Fixed an issue where GPU operands could start after the driver pod restarted but before the driver libraries became available.
+  Affected operands could fail, and NVIDIA MIG Manager could report ``ERROR_LIBRARY_NOT_FOUND``.
+  GPU operands now wait for driver validation to complete.
+  (`GPU Operator PR #2896 <https://github.com/NVIDIA/gpu-operator/pull/2896>`__, `Issue #2874 <https://github.com/NVIDIA/gpu-operator/issues/2874>`__)
+
+* Fixed an issue where the Operator could continue reconciliation after NVIDIA driver DaemonSet cleanup failed.
+  The Operator now remains in the current state and reports the cleanup error against the correct state.
+  (`GPU Operator PR #2793 <https://github.com/NVIDIA/gpu-operator/pull/2793>`__)
+
+* Fixed an issue where an ``NVIDIADriver``-managed driver pod did not mount the host ``/lib/modules`` directory when using precompiled drivers on SUSE nodes.
+  (`GPU Operator PR #2791 <https://github.com/NVIDIA/gpu-operator/pull/2791>`__, `Issue #2776 <https://github.com/NVIDIA/gpu-operator/issues/2776>`__)
+
+* Fixed false ``GPUOperatorNodeDeploymentFailed`` alerts when the NVIDIA Device Plugin was intentionally disabled in the ``ClusterPolicy``.
+  The NVIDIA Node Status Exporter now skips Device Plugin validation when ``devicePlugin.enabled=false``.
+  (`GPU Operator PR #2818 <https://github.com/NVIDIA/gpu-operator/pull/2818>`__, `Issue #2237 <https://github.com/NVIDIA/gpu-operator/issues/2237>`__)
+
+* Fixed an issue where GPU Feature Discovery could panic while parsing a malformed PCI vendor-specific capability length.
+  Invalid capability entries are now skipped.
+  (`k8s-device-plugin PR #2027 <https://github.com/NVIDIA/k8s-device-plugin/pull/2027>`__, `Issue #1891 <https://github.com/NVIDIA/k8s-device-plugin/issues/1891>`__)
+
+* Fixed an issue where NVIDIA MIG Manager could leave GPU operands paused indefinitely when waiting for GPU client pods to stop or when restarting the validator failed.
+  NVIDIA MIG Manager now restores the operand labels and reports the MIG configuration state as ``failed``.
+  (`MIG Manager PR #484 <https://github.com/NVIDIA/mig-parted/pull/484>`__, `Issue #485 <https://github.com/NVIDIA/mig-parted/issues/485>`__)
+
+* Fixed an issue where mounting ``/etc/nvidia`` as read-only caused the ``update-application-profile`` hook to fail container creation.
+  The hook now ignores read-only file system errors when application profiles cannot be written.
+  (`Container Toolkit PR #2028 <https://github.com/NVIDIA/nvidia-container-toolkit/pull/2028>`__, `Issue #2026 <https://github.com/NVIDIA/nvidia-container-toolkit/issues/2026>`__)
+
+* Fixed an issue where enabling CDI with ``nvidia-ctk runtime configure`` could overwrite existing Docker feature flags, such as ``containerd-snapshotter``.
+  Existing Docker feature flags are now preserved.
+  (`Container Toolkit PR #2094 <https://github.com/NVIDIA/nvidia-container-toolkit/pull/2094>`__)
+
+* Fixed NVIDIA graphics and display injection on hosts where X.Org and GLVND configuration files are installed outside the canonical container paths.
+  NVIDIA Container Toolkit now mounts the files in canonical locations and injects the EGL X11 libraries and ``nvidia-xconfig``.
+  (`Container Toolkit PR #1980 <https://github.com/NVIDIA/nvidia-container-toolkit/pull/1980>`__, `Issue #1477 <https://github.com/NVIDIA/nvidia-container-toolkit/issues/1477>`__, `Issue #563 <https://github.com/NVIDIA/nvidia-container-toolkit/issues/563>`__)
+
+* Fixed an issue where generated CDI specifications could omit NVIDIA control device nodes and cause Vulkan or Wayland applications to fail.
+  The ``nvidia-cdi-refresh`` service now creates missing control device nodes before generating CDI specifications.
+  (`Container Toolkit PR #1979 <https://github.com/NVIDIA/nvidia-container-toolkit/pull/1979>`__, `Issue #1982 <https://github.com/NVIDIA/nvidia-container-toolkit/issues/1982>`__)
+
+* Fixed an issue where CDI hooks could fail with Podman ``--userns nomap`` or ``--userns auto`` because they could not read the container bundle.
+  With ``crun`` 1.27 or later, the hooks now use the container root path supplied by the runtime.
+  (`Container Toolkit PR #1971 <https://github.com/NVIDIA/nvidia-container-toolkit/pull/1971>`__, `Issue #648 <https://github.com/NVIDIA/nvidia-container-toolkit/issues/648>`__)
+
+* Improved handling of transient Kubernetes API errors during driver operations that could leave a node cordoned.
+  NVIDIA Driver Manager now retries cordon and uncordon requests with bounded exponential backoff.
+  (`Driver Manager PR #210 <https://github.com/NVIDIA/k8s-driver-manager/pull/210>`__, `Issue #190 <https://github.com/NVIDIA/k8s-driver-manager/issues/190>`__)
+
+Known Issues
+------------
+
+.. _v26.7.1-driver-manager-upgrade:
+
+* Upgrading to 26.7.1 triggers a disruptive driver reinstallation even when the NVIDIA driver version is unchanged.
+  The bundled NVIDIA Driver Manager for Kubernetes version changes from v0.12.0 to v0.12.1.
+  Changing the driver manager image triggers a :ref:`driver upgrade <gpu-driver-upgrades>` on each node and can evict GPU workloads.
+  This issue also affects upgrades directly from 26.7.0 to 26.7.2 or 26.7.3.
+
+  Plan for GPU workload disruption when upgrading from 26.7.0.
+  Refer to `GPU Operator issue #3135 <https://github.com/NVIDIA/gpu-operator/issues/3135>`__.
+
+* On nodes with NVIDIA H100 GPUs, upgrading the driver from 595.91.07 to 615.71.09 without rebooting or resetting the GPUs can prevent subsequent MIG reconfiguration.
+  Deleting a MIG GPU instance fails with ``NVML ERROR_UNKNOWN``, and the driver logs Xid 119.
+
+  As a workaround, reboot the node after upgrading the driver and before changing the MIG configuration.
+  Alternatively, perform the following steps for each affected node to reset the GPUs without rebooting the node:
+
+  #. Before upgrading the driver, disable MIG and wait for the ``nvidia.com/mig.config.state`` node label to report ``success``:
+
+     .. code-block:: console
+
+        $ kubectl label node <node-name> nvidia.com/mig.config=all-disabled --overwrite
+
+     If disabling MIG fails, reboot the node instead of continuing with these steps.
+
+  #. Pause the GPU operands that hold GPU handles:
+
+     .. code-block:: console
+
+        $ kubectl label node <node-name> --overwrite \
+            nvidia.com/gpu.deploy.device-plugin=false \
+            nvidia.com/gpu.deploy.gpu-feature-discovery=false \
+            nvidia.com/gpu.deploy.dcgm=false \
+            nvidia.com/gpu.deploy.dcgm-exporter=false \
+            nvidia.com/gpu.deploy.mig-manager=false
+
+  #. Change the ``driver.version`` value to ``615.71.09`` and wait for the driver pod on the node to report ``Running``.
+
+  #. Reset the GPUs and verify that they are detected:
+
+     .. code-block:: console
+
+        $ kubectl -n gpu-operator exec <driver-pod-name> -c nvidia-driver-ctr -- nvidia-smi -r
+        $ kubectl -n gpu-operator exec <driver-pod-name> -c nvidia-driver-ctr -- nvidia-smi -L
+
+  #. Resume the GPU operands:
+
+     .. code-block:: console
+
+        $ kubectl label node <node-name> --overwrite \
+            nvidia.com/gpu.deploy.device-plugin=true \
+            nvidia.com/gpu.deploy.gpu-feature-discovery=true \
+            nvidia.com/gpu.deploy.dcgm=true \
+            nvidia.com/gpu.deploy.dcgm-exporter=true \
+            nvidia.com/gpu.deploy.mig-manager=true
+
+  #. Restore the required MIG profile:
+
+     .. code-block:: console
+
+        $ kubectl label node <node-name> nvidia.com/mig.config=<profile> --overwrite
+
+Post-Release Documentation Updates
+----------------------------------
+
+* Added the :ref:`known issue for upgrades from 26.7.0 <v26.7.1-driver-manager-upgrade>` to the :ref:`known issues` section.
+* Updated :doc:`gpu-operator-rdma` to clarify the DMA-BUF and ``nvidia-peermem`` requirements and installation steps, correct the MacVLAN verification example, and scope the GDS guidance to remote storage over RDMA.
+
+----
+
+.. _v26.7.0:
+
+26.7.0
+=======
+
+New Features
+------------
+
+* Updated software component versions:
+
+  - NVIDIA GPU Driver 595.91.07
+  - NVIDIA Driver Manager for Kubernetes v0.12.0
+  - NVIDIA Container Toolkit v1.20.0
+  - NVIDIA Device Plugin for Kubernetes v0.20.0
+  - DRA Driver for NVIDIA GPUs v0.5.0
+  - NVIDIA DCGM Exporter v4.6.0-4.8.3
+  - NVIDIA DCGM 4.6.0-1
+  - NVIDIA MIG Manager for Kubernetes v0.15.0
+  - Node Feature Discovery v0.19.0
+  - NVIDIA GPU Feature Discovery for Kubernetes v0.20.0
+  - NVIDIA vGPU Device Manager v0.5.0
+  - NVIDIA KubeVirt GPU Device Plugin v1.6.0
+  - NVIDIA GDS Driver v2.29.4
+  - NVIDIA Confidential Computing Manager for Kubernetes v0.4.3
+  - NVIDIA GDRCopy Driver v2.6
+  - NVIDIA Kata Sandbox Device Plugin v0.0.5
+
+* Added the GPU Operator Helm chart as an OCI artifact in NGC.
+  You can now install the Operator directly from
+  ``oci://nvcr.io/nvidia/cloud-native-charts/gpu-operator`` as an alternative
+  to using the classic Helm repository.
+  (`Issue #2520 <https://github.com/NVIDIA/gpu-operator/issues/2520>`__)
+
+* Added support for managing the DRA Driver for NVIDIA GPUs through the GPU Operator.
+  The new ``GPUCluster`` custom resource deploys and manages the DRA driver, ComputeDomain support for Multi-Node NVLink, DCGM, DCGM Exporter, and a DRA validation workload.
+  Workloads can allocate full GPUs and preconfigured MIG devices through Kubernetes ``ResourceClaim`` objects and select devices by attributes.
+
+  The ``GPUCluster`` workflow uses an ``NVIDIADriver`` resource for an Operator-managed driver, or a driver that is preinstalled on the host.
+  A cluster cannot use ``GPUCluster`` and ``ClusterPolicy`` at the same time.
+  This workflow requires Kubernetes v1.34.2 or later, an NVIDIA GPU driver version 580 or later, and a CDI-compatible container runtime.
+  Some optional DRA capabilities remain alpha and are disabled by default.
+
+  Refer to :doc:`DRA Driver for NVIDIA GPUs <dra-intro-install>` for prerequisites, capability maturity, limitations, and installation instructions.
+  (`PR #2571 <https://github.com/NVIDIA/gpu-operator/pull/2571>`__,
+  `PR #2572 <https://github.com/NVIDIA/gpu-operator/pull/2572>`__,
+  `PR #2762 <https://github.com/NVIDIA/gpu-operator/pull/2762>`__)
+
+* Added support for assigning full NVIDIA GPUs to KubeVirt virtual machines with the DRA driver.
+  With the GPU Operator-managed ``GPUCluster``, a ``ResourceClaim`` selects GPUs and the DRA driver prepares them for VFIO passthrough.
+  This feature enables running container and virtual-machine GPU workloads on the same node.
+  On supported HGX and single-node NVL systems, optional Fabric Manager partitioning can constrain multi-GPU claims to a valid NVSwitch fabric partition.
+
+  Refer to :ref:`GPU Operator with KubeVirt and DRA <gpu-operator-kubevirt-dra>` for prerequisites, limitations, and configuration.
+
+* Added the following features and enhancements to the NVIDIA driver CRD:
+
+  * Added support for :ref:`migrating from cluster policy driver management to NVIDIA driver CRD <migrating-from-cluster-policy-driver-management>`.
+    (`PR #2353 <https://github.com/NVIDIA/gpu-operator/pull/2353>`__)
+  * Added an ``upgradePolicy`` field to the NVIDIA driver custom resource definition (CRD).
+    You can now define a driver upgrade policy per NVIDIADriver custom resource.
+    When the field is unset, the driver-upgrade controller falls back to the default upgrade policy that is defined in the Helm chart values.
+    (`PR #2582 <https://github.com/NVIDIA/gpu-operator/pull/2582>`__)
+  * Added support for setting a default custom resource during installation or upgrade.
+    This default resource can co-exist with user-defined resource, and typically acts as a fallback.
+    (`PR #2355 <https://github.com/NVIDIA/gpu-operator/pull/2355>`__)
+
+* Added a ``nvidia.com/gpu.deploy.client`` node label that lets the GPU Operator manage third-party GPU client pods during driver upgrades and MIG configuration changes.
+  Advanced users who run their own GPU client workloads that hold GPU device handles (for example, a standalone NVIDIA DRA driver) can add ``nvidia.com/gpu.deploy.client=true`` to the ``nodeSelector`` of the workload's DaemonSet.
+  The GPU Operator then automatically restarts these pods during a driver upgrade or a MIG configuration change, so the operation can proceed without manual pod eviction.
+  (`PR #2607 <https://github.com/NVIDIA/gpu-operator/pull/2607>`__)
+
+* Added support for restarting driver pods in place during patch upgrades when the driver configuration is unchanged.
+  Previously, a chart upgrade that changed only cosmetic pod-template metadata, such as the ``helm.sh/chart`` label, evicted running GPU workloads and drained the node.
+  The driver-upgrade controller now compares the driver configuration digest between the running pod and the desired DaemonSet, and when they match, it cordons the node and restarts the driver pod in place without evicting workloads or draining the node.
+  (`PR #2527 <https://github.com/NVIDIA/gpu-operator/pull/2527>`__)
+
+* Added the ``hostPaths.kubeletRootDir`` Helm value to configure a custom kubelet root directory.
+  When left empty, the GPU Operator uses ``/var/lib/kubelet`` as the default path.
+  (`PR #1384 <https://github.com/NVIDIA/gpu-operator/pull/1384>`__)
+
+* Added the ``dcgmExporter.serviceMonitor.scrapeTimeout`` Helm value to configure the scrape timeout for the DCGM Exporter ``ServiceMonitor``.
+  (`PR #2404 <https://github.com/NVIDIA/gpu-operator/pull/2404>`__)
+
+* Added support for configuring the namespace that the GPU Operator uses for its leader election ``Lease`` object.
+  When unset, the operator continues to use the namespace that it runs in.
+  (`PR #1333 <https://github.com/NVIDIA/gpu-operator/pull/1333>`__)
+
+* Changed the RHEL driver container image tag selection to use only the operating system major version, matching the existing Rocky Linux behavior.
+  The Operator selects NVIDIA-published conventional driver images with major-version operating system tags for RHEL and Rocky Linux 8, 9, and 10, whether you configure the driver through ``ClusterPolicy`` or ``NVIDIADriver``.
+  (`PR #2497 <https://github.com/NVIDIA/gpu-operator/pull/2497>`__)
+
+* Added the ``NRI_MANAGEMENT_CDI_DEVICE_NAMESPACES`` environment variable for the NVIDIA Container Toolkit.
+  When the NRI Plugin is enabled, this variable holds the list of namespaces whose pods are permitted to request management CDI devices.
+  By default, only pods in the namespace where the GPU Operator is installed can request management CDI devices.
+  Set the variable through the ``toolkit.env`` Helm value or the ClusterPolicy custom resource.
+  Refer to :ref:`Requesting CDI Devices with the NRI Plugin <nri-cdi-devices>` for more information.
+
+Fixed Issues
+------------
+
+* Fixed an issue where host driver validation could incorrectly report that ``nvidia-smi`` was missing when ``/usr/bin`` was an absolute symlink.
+  The validator now resolves the symlink within the mounted host file system.
+  (`PR #2464 <https://github.com/NVIDIA/gpu-operator/pull/2464>`__, `Issue #1357 <https://github.com/NVIDIA/gpu-operator/issues/1357>`__)
+
+* Fixed host driver and vGPU Manager validation so that the validator finds ``nvidia-smi`` in additional host locations, including ``/usr/sbin``, ``/opt/bin``, and the Windows Subsystem for Linux driver path.
+  Symlinks are resolved within the mounted host file system.
+  (`PR #2611 <https://github.com/NVIDIA/gpu-operator/pull/2611>`__, `Issue #2506 <https://github.com/NVIDIA/gpu-operator/issues/2506>`__)
+
+* Fixed an issue where vGPU Manager validation on non-SR-IOV GPUs could wait for unavailable SR-IOV virtual functions and time out.
+  The validator now waits for mediated-device parents on non-SR-IOV GPUs and for virtual functions on SR-IOV GPUs.
+  (`PR #2502 <https://github.com/NVIDIA/gpu-operator/pull/2502>`__, `Issue #2365 <https://github.com/NVIDIA/gpu-operator/issues/2365>`__)
+
+* Fixed an issue where the driver pod failed to start on kernels without ``CONFIG_MEMORY_HOTPLUG`` because the ``/sys/devices/system/memory/auto_online_blocks`` file was unavailable.
+  The driver pod now mounts the stable ``/sys/devices/system`` parent directory.
+  (`PR #2517 <https://github.com/NVIDIA/gpu-operator/pull/2517>`__, `Issue #2463 <https://github.com/NVIDIA/gpu-operator/issues/2463>`__)
+
+* Fixed an issue where the NVIDIA vGPU Device Manager did not start when the vGPU Manager driver was preinstalled on the host and ``driver.enabled=false``.
+  The readiness gate now accepts the status file from either a container-managed or host-installed vGPU Manager.
+  (`PR #2599 <https://github.com/NVIDIA/gpu-operator/pull/2599>`__)
+
+* Fixed an issue where setting ``devicePlugin.config.create=true`` with empty configuration data could leave device plugin pods referencing a missing ConfigMap.
+  The Helm chart now rejects the configuration when ``devicePlugin.config.name`` or ``devicePlugin.config.data`` is empty.
+  (`PR #2642 <https://github.com/NVIDIA/gpu-operator/pull/2642>`__, `Issue #2641 <https://github.com/NVIDIA/gpu-operator/issues/2641>`__)
+
+* Fixed an issue where the ``ClusterPolicy`` status could fluctuate during an NVIDIADriver rolling upgrade.
+  The status now remains ``notReady`` while an NVIDIADriver-owned node has a pending, in-progress, or failed upgrade.
+  (`PR #2665 <https://github.com/NVIDIA/gpu-operator/pull/2665>`__)
+
+* Fixed an issue where multiple NVIDIADriver custom resources with ``spec.default=true`` could incorrectly report a ``ready`` status.
+  The conflicting resources now report ``notReady`` with a ``ReconcileFailed`` condition until the conflict is resolved.
+  (`PR #2678 <https://github.com/NVIDIA/gpu-operator/pull/2678>`__)
+
+* Updated the bundled vGPU Device Manager configuration for vGPU 20.0 so that PCI device ID ``0x318210DE`` maps to the ``B300X-269C`` profile.
+  (`PR #2625 <https://github.com/NVIDIA/gpu-operator/pull/2625>`__, `Issue #2231 <https://github.com/NVIDIA/gpu-operator/issues/2231>`__)
+
+* Fixed an issue where custom NVIDIADriver custom resources could remain stuck and fail to reconcile after a conflicting default NVIDIADriver custom resource was deleted.
+  The GPU Operator now re-evaluates all NVIDIADriver custom resources whenever any NVIDIADriver custom resource changes.
+  (`PR #2258 <https://github.com/NVIDIA/gpu-operator/pull/2258>`__)
+
+* Fixed an issue where the ``ClusterPolicy`` status could briefly report ``Ready`` during a driver upgrade before all driver pods were upgraded.
+  (`PR #2510 <https://github.com/NVIDIA/gpu-operator/pull/2510>`__, `Issue #1567 <https://github.com/NVIDIA/gpu-operator/issues/1567>`__)
+
+* Fixed an issue where the driver container's containerd configuration mounts were set up even when the NRI plugin was enabled.
+  On immutable hosts with read-only containerd paths, this prevented the NRI plugin pod from starting.
+  The GPU Operator no longer configures these mounts when NRI is enabled.
+  (`PR #2514 <https://github.com/NVIDIA/gpu-operator/pull/2514>`__)
+
+Known Issues
+------------
+
+* With DRA passthrough enabled, the driver initially advertises each eligible physical GPU as both a container GPU and a VFIO device.
+  If a container GPU claim and a VFIO passthrough claim for the same physical GPU are allocated before either device is prepared, the scheduler can allocate both claims.
+  The device that is prepared first succeeds, and preparation of the other device fails.
+
+  To avoid conflicting allocations, submit the workloads serially and wait for device preparation to complete, or dedicate separate nodes to container and VFIO workloads.
+
+Post-Release Documentation Updates
+----------------------------------
+
+* Added Cosign signature verification instructions for the GPU Operator Helm chart OCI artifact.
+* Added DRA Driver for NVIDIA GPUs v0.5.0 to the GPU Operator Component Matrix and release notes.
+* Added the Helm chart OCI artifact to the new features and installation
+  documentation after the artifact became available following the v26.7.0 release.
+* Updated the release notes to include the new features and enhancements to the NVIDIA driver CRD.
+* Added NVIDIA vGPU Device Manager v0.5.0 and NVIDIA KubeVirt GPU Device Plugin v1.6.0 to the software component version list.
+* The minimum :ref:`supported containerd version <supported-container-runtimes>` changed from 1.8 to 2.0.
+* The documentation page for the NVIDIA driver CRD was renamed to :doc:`nvidia-driver-configuration`.
+* Restored Azure Kubernetes Service (AKS) to the :ref:`cloud service providers <cloud-service-providers>` table.
+* Added support for Kubernetes 1.36 for Canonical MicroK8s to the :ref:`bare-metal` table.
+* Added a brief explanation of the ``partitionN`` attribute to the :ref:`gpu-operator-kubevirt-dra` page.
+* Added support for Kubernetes 1.37 to the :ref:`bare-metal`, :ref:`cloud service providers <cloud-service-providers>`, and KubeVirt and OpenShift Virtualization tables.
+* Corrected the ``kata-deploy`` Helm install on the :doc:`Kata Containers with GPU Operator <deploy-kata-containers>` page.
+  The previous ``--set`` used a GPU Operator chart key that the ``kata-deploy`` chart ignores.
+* Added a DRA installation guide for Red Hat OpenShift Container Platform. Refer to :external+ocp:doc:`dra-gpu-ocp`.
+
+----
+
+.. _v26.3.3:
+
+26.3.3
+=======
+
+New Features
+------------
+
+* Updated software component versions:
+
+  - NVIDIA Kubernetes Device Plugin v0.19.3
+  - NVIDIA GPU Feature Discovery for Kubernetes v0.19.3
+
+Fixed Issues
+------------
+
+* Fixed a regression where feature flags such as ``MOFED_ENABLED`` and ``GDS_ENABLED`` were enabled by default for the device plugin operand.
+  This caused all ``ibverbs`` device nodes on a node to be injected into GPU workload containers, disrupting RDMA and NCCL workloads by exposing network interfaces that were not intended for the workload.
+  The GPU Operator now infers these feature flags dynamically from the kernel modules that are loaded on each node, rather than enabling them unconditionally.
+  (`PR #2525 <https://github.com/NVIDIA/gpu-operator/pull/2525>`__, `k8s-device-plugin PR #1837 <https://github.com/NVIDIA/k8s-device-plugin/pull/1837>`__)
+
+Post-Release Documentation Updates
+----------------------------------
+
+* Added 580.178.04, 595.91.97, and 610.57.04 to the supported driver versions in the :ref:`operator-component-matrix`.
+
+----
+
+.. _v26.3.2:
+
+26.3.2
+=======
+
+New Features
+------------
+
+* Updated software component versions:
+
+  - NVIDIA Driver Manager for Kubernetes v0.11.0
+  - NVIDIA Container Toolkit v1.19.1
+  - NVIDIA Kubernetes Device Plugin v0.19.2
+  - NVIDIA GPU Feature Discovery for Kubernetes v0.19.2
+  - NVIDIA MIG Manager for Kubernetes v0.14.2
+  - NVIDIA DCGM Exporter v4.5.3-4.8.2
+
+* Added support for Kubernetes 1.36.
+
+* Added support for including Kubernetes pod metadata in DCGM Exporter GPU metrics.
+  Configure this using new fields under ``spec.dcgmExporter`` in the ClusterPolicy custom resource:
+
+  - ``enablePodLabels`` adds pod labels as Prometheus label dimensions on the GPU metrics.
+  - ``enablePodUID`` adds the pod UID as a Prometheus label dimension on the GPU metrics.
+
+  When either field is set to ``true``, the GPU Operator provisions a cluster-scoped ClusterRole and ClusterRoleBinding
+  (``nvidia-dcgm-exporter-read-pods``) that grants the DCGM Exporter service account ``get``, ``list``, and ``watch`` access to pods across the cluster,
+  and sets the corresponding ``DCGM_EXPORTER_KUBERNETES_*`` environment variables on the exporter container.
+  This removes the need to manually set those environment variables or hand-create the corresponding RBAC resources for the DCGM Exporter service account.
+
+  Use the ``podLabelAllowlistRegex`` field (a list of regular expressions) to limit which pod labels are emitted as Prometheus dimensions.
+  It is recommended to configure this allowlist in clusters with many pod labels to reduce Prometheus cardinality. (`PR #2406 <https://github.com/NVIDIA/gpu-operator/pull/2406>`_)
+
+  .. note::
+
+     DRA ``resourceSlices`` enrichment, which the upstream DCGM Exporter Helm chart exposes,
+     is not supported through the GPU Operator in this release.
+
+* Added support for setting custom annotations on the DCGM Exporter DaemonSet through the new
+  ``spec.dcgmExporter.annotations`` field in the ClusterPolicy custom resource
+  (or ``dcgmExporter.annotations`` in the Helm chart). (`PR #2292 <https://github.com/NVIDIA/gpu-operator/pull/2292>`_)
+
+* Added support for the Node Resource Interface (NRI) Plugin with CRI-O v1.34 or later.
+  Refer to :doc:`Container Device Interface (CDI) and Node Resource Interface (NRI) Plugin Support <cdi>` for more information.
+
+Fixed Issues
+------------
+
+* Fixed an issue in the NVIDIA Driver Manager for Kubernetes where Kubernetes API server connectivity interruptions could leave nodes with stale ``paused-for-driver-upgrade`` label values during cluster bring-up or driver upgrades.
+  The stale labels prevented operand DaemonSets from matching the node, leaving the ``ClusterPolicy`` in a not-ready state.
+  The driver manager now retries label updates with a longer exponential backoff and treats Kubernetes API errors as fatal so failures
+  surface immediately instead of being silently dropped. (`PR #176 <https://github.com/NVIDIA/k8s-driver-manager/pull/176>`_)
+
+
+
+----
+
 .. _v26.3.1:
 
 26.3.1
@@ -118,7 +936,7 @@ New Features
 
   - 580.126.20 (default)
 
-* Added support for Node Resource Interface (NRI) Plugin. 
+* Added support for Node Resource Interface (NRI) Plugin.
   The NRI Plugin offers a new way of injecting GPUs into GPU management containers, without needing the ``nvidia`` runtime class.
   Enable by setting the ``cdi.nriPluginEnabled`` field to true in the ClusterPolicy custom resource or by setting the ``cdi.nriPluginEnabled`` flag in the Helm chart.
 
@@ -134,7 +952,7 @@ New Features
      Enabling the NRI plugin is not supported with cri-o.
 
 * Added support for dynamic MIG config generation.
-  By default, the MIG Manager will automatically generate a per-node ConfigMap with the default MIG profiles for the available GPUs on the node. 
+  By default, the MIG Manager will automatically generate a per-node ConfigMap with the default MIG profiles for the available GPUs on the node.
   This replaces the previous static ConfigMap.
   You are still able to use a custom MIG configuration if you have specific requirements.
   Refer to the :doc:`MIG Manager documentation <gpu-operator-mig>` for more information.
@@ -143,13 +961,13 @@ New Features
 
 * Added support for the NVIDIA Driver Custom Resource Definition (CRD).
   Use this feature on new cluster installations to configure multiple driver types and versions on different nodes or multiple operating system versions on nodes.
-  Refer to the :doc:`NVIDIA Driver Custom Resource Definition documentation <gpu-driver-configuration>` for more information.
+  Refer to the :doc:`NVIDIA Driver Custom Resource Definition documentation <nvidia-driver-configuration>` for more information.
 
   .. note::
     This feature does not support an upgrade from an earlier version of the NVIDIA GPU Operator or switching from ClusterPolicy to the NVIDIA Driver CRD.
     It is recommended that you only use this feature from new installations.
 
-* Added support for KubeVirt with GPU passthrough on Ubuntu 24.04 LTS 
+* Added support for KubeVirt with GPU passthrough on Ubuntu 24.04 LTS
 
 * Added support for K3s.
 
@@ -187,8 +1005,8 @@ Improvements
 ------------
 
 * Improved NVIDIA Driver resiliency when the driver container is removed.
-  In previous versions, the NVIDIA Driver would unload the kernel modules and perform the driver compilation process, which could take several minutes to complete, delaying the driver container from restarting. 
-  In v26.3.0, if there is no change to the CUDA driver version (or other driver configuration) in the ClusterPolicy, the NVIDIA Driver will reuse the kernel modules that are available on the node. 
+  In previous versions, the NVIDIA Driver would unload the kernel modules and perform the driver compilation process, which could take several minutes to complete, delaying the driver container from restarting.
+  In v26.3.0, if there is no change to the CUDA driver version (or other driver configuration) in the ClusterPolicy, the NVIDIA Driver will reuse the kernel modules that are available on the node.
   This reduces the time to recover from the driver container removal from minutes to seconds.
 
 * Reduced unnecessary API calls and decreased reconciliation time on large GPU clusters by improving node label logic (`PR #2113 <https://github.com/NVIDIA/gpu-operator/pull/2113>`_).
@@ -200,7 +1018,7 @@ Improvements
 * Improved support for Kata Containers.
   Changes in this release include:
 
-  * Deprecating the NVIDIA Kata Manager. 
+  * Deprecating the NVIDIA Kata Manager.
     You now use ``kata-deploy`` to install the Kata Container and the Kata runtime class
   * Adding support for the NVIDIA Kata Sandbox Device Plugin.
   * Configure ``sandboxWorkload.mode=kata`` during installation or in the ClusterPolicy to enable Kata Containers.
@@ -241,12 +1059,12 @@ Known Issues
 
   To work around this issue, set the ``FORCE_REINSTALL=true`` environment variable in the ClusterPolicy.
 
-  .. code-block:: console 
+  .. code-block:: console
 
     $ kubectl patch clusterpolicy cluster-policy --type=json \
         -p='[{"op": "add", "path": "/spec/driver/manager/env/-", "value": {"name": "FORCE_REINSTALL", "value": "true"}}]'
 
-  Setting ``FORCE_REINSTALL=true`` forces full driver recompilation, node drain, and GPU workload disruption on every restart. 
+  Setting ``FORCE_REINSTALL=true`` forces full driver recompilation, node drain, and GPU workload disruption on every restart.
   Alternatively, rebooting the node clears the kernel state and allows the ``nvidia-peermem`` module to load successfully, though this may disrupt running workloads.
 
 * On RHEL 8 nodes with pre-installed NVIDIA drivers (``driver.enabled=false``), MIG configuration can fail when using NVIDIA MIG Manager v0.13.1 or later.
@@ -259,29 +1077,11 @@ Known Issues
     /usr/local/nvidia/mig-manager/nvidia-mig-parted: /lib64/libc.so.6: version `GLIBC_2.34' not found
 
   To work around this issue, downgrade the NVIDIA MIG Manager component to v0.12.3.
-  After downgrading, automatically generated per-node MIG configuration ConfigMaps will not be available. 
+  After downgrading, automatically generated per-node MIG configuration ConfigMaps will not be available.
   MIG configuration information will be available in the ``default-mig-parted-config`` ConfigMap instead.
   Refer to the :doc:`MIG Manager documentation <gpu-operator-mig>` for more information on MIG configuration.
 
   Refer to the MIG Controller issue `#329 <https://github.com/NVIDIA/mig-parted/issues/329>`_ for more information.
-
-* After you delete the default NVIDIADriver custom resource, any custom NVIDIADriver
-  custom resources that you created might not become active automatically.
-  The custom resources remain in a pending state because the Operator controller
-  does not re-evaluate them after the conflicting default custom resource is removed.
-
-  To work around this issue, restart the GPU Operator controller by deleting
-  the controller pod:
-
-  .. code-block:: console
-
-    $ kubectl delete pod -n gpu-operator -l app=gpu-operator
-
-  Restarting the controller pod does not disrupt running GPU workloads or
-  driver pods on nodes.
-
-  Refer to issue `#2259 <https://github.com/NVIDIA/gpu-operator/issues/2259>`_
-  for more information.
 
 Removals and Deprecations
 -------------------------
@@ -303,7 +1103,7 @@ New Features
 
   - NVIDIA Container Toolkit v1.18.1
   - NVIDIA DCGM v4.4.2-1
-  - NVIDIA DCGM Exporter v4.4.2-4.7.0 
+  - NVIDIA DCGM Exporter v4.4.2-4.7.0
   - NVIDIA Kubernetes Device Plugin v0.18.1
   - NVIDIA GPU Feature Discovery v0.18.1
   - NVIDIA MIG Manager for Kubernetes 0.13.1
@@ -316,7 +1116,7 @@ New Features
 * Add HPC job mapping support to DCGM Exporter to collect metrics for HPC jobs running on the cluster.
 
   Configure the HPC job mapping by setting the ``dcgmExporter.hpcJobMapping.enabled`` field to ``true`` in the ClusterPolicy custom resource.
-  Set ``dcgmExporter.hpcJobMapping.directory`` with the directory path where HPC job mapping files are created by the workload manager. 
+  Set ``dcgmExporter.hpcJobMapping.directory`` with the directory path where HPC job mapping files are created by the workload manager.
   The default directory is ``/var/lib/dcgm-exporter/job-mapping``.
 
 * Improved the cluster policy reconciler to be more resilient to race conditions during node updates.
@@ -330,13 +1130,13 @@ Fixed Issues
   * NVIDIA Container Toolkit 1.18.0 overwrites the imports field in the top-level containerd configuration file, so any previously imported paths are lost.
     This was fixed in NVIDIA Container Toolkit v1.18.1.
 
-* Fixed a race condition where user-supplied NVIDIA kernel module parameters were sometimes not being applied by the driver daemonset. 
+* Fixed a race condition where user-supplied NVIDIA kernel module parameters were sometimes not being applied by the driver daemonset.
   For more information, refer to `PR #1939 <https://github.com/NVIDIA/gpu-operator/pull/1939>`__.
 
-* Fixed a bug where driver images were being incorrectly assigned in multi-nodepool clusters. 
+* Fixed a bug where driver images were being incorrectly assigned in multi-nodepool clusters.
   For more information, refer to `Issue #1622 <https://github.com/NVIDIA/gpu-operator/issues/1622>`__.
 * Fixed a bug where the GPU Operator Helm chart template was not assigning the correct namespace to resources it created.
-* Fixed a bug where the k8s-driver-manager would wait indefinitely when MOFED is enabled and ``USE_HOST_MOFED`` is set to true despite the MOFED being pre-installed on the host. 
+* Fixed a bug where the k8s-driver-manager would wait indefinitely when MOFED is enabled and ``USE_HOST_MOFED`` is set to true despite the MOFED being pre-installed on the host.
 
 
 Known Issues
@@ -384,7 +1184,7 @@ New Features
   - 570.195.03
   - 535.274.02
 
-* Container Device Interface (CDI) is now enabled by default when installing or upgrading (via helm) the GPU Operator to 25.10.0. 
+* Container Device Interface (CDI) is now enabled by default when installing or upgrading (via helm) the GPU Operator to 25.10.0.
   The ``cdi.enabled`` field in the ClusterPolicy is now set to ``true`` by default.
   The ``cdi.default`` field is now deprecated and will be ignored.
 
@@ -434,7 +1234,7 @@ New Features
     * ``1g.34gb`` :math:`\times` 2
     * ``2g.67gb`` :math:`\times` 1
     * ``3g.135gb`` :math:`\times` 1
- 
+
 
 * Added support for new MIG profiles with NVIDIA HGX GB300 NVL72.
 
@@ -448,16 +1248,16 @@ New Features
     * ``4g.139gb``
     * ``7g.278gb``
 
-  * Added an ``all-balanced`` profile that creates the following GPU instances: 
+  * Added an ``all-balanced`` profile that creates the following GPU instances:
 
     * ``1g.35gb`` :math:`\times` 2
     * ``2g.70gb`` :math:`\times` 1
-    * ``3g.139gb`` :math:`\times` 1 
+    * ``3g.139gb`` :math:`\times` 1
 
 Improvements
 ------------
 
-* The GPU Operator now configures containerd and cri-o to use drop-in files for container runtime config overrides by default.  
+* The GPU Operator now configures containerd and cri-o to use drop-in files for container runtime config overrides by default.
   As a consequence of this change, some of the install procedures for Kubernetes distributions
   that use custom containerd installations have changed.
 
@@ -468,7 +1268,7 @@ Improvements
 * Validator for NVIDIA GPU Operator is now included as part of the GPU Operator container image.
   It is no longer a separate image.
 
-* The GPU Operator now supports passing the vGPU licensing token as a secret. 
+* The GPU Operator now supports passing the vGPU licensing token as a secret.
   It is recommended that you migrate to using secrets instead of a configMap for improved security.
 
 * Enhanced the driver pod to allow resource requests and limits to be configurable for all containers in the driver pod.
@@ -480,7 +1280,7 @@ Fixed Issues
 
 * Fixed an issue where the vGPU Manager pod was terminated before it finished disabling VFs on all GPUs.
   The terminationGracePeriodSeconds is now set to 120 seconds to ensure the vGPU Manager has enough time to finish its cleanup logic when the pod is terminated.
-  
+
 * Added GDRCopy validation to validator daemonset. When GDRCopy is enabled, this ensures that the GDRCopy driver is loaded prior to the k8s-device-plugin from starting up.
 
 * Added required permissions when GPU Feature Discovery is configured to use the Node Feature API instead of feature files.
@@ -489,20 +1289,20 @@ Fixed Issues
 Known Issues
 ------------
 
-* When using cri-o as the container runtime, several of the GPU Operator pods may be stuck in the ``Init:RunContainerError`` or ``Init:CreateContainerError`` state during installation of GPU Operator, upgrade of GPU Operator, or upgrade of the GPU driver daemonset. 
+* When using cri-o as the container runtime, several of the GPU Operator pods may be stuck in the ``Init:RunContainerError`` or ``Init:CreateContainerError`` state during installation of GPU Operator, upgrade of GPU Operator, or upgrade of the GPU driver daemonset.
   The pods may be in this state for several minutes and restart several times.
   The pods will recover from this state as soon as the container toolkit pod starts running.
 
 * NVIDIA Container Toolkit 1.18.0 will overwrite the `imports` field in the top-level containerd configuration file, so any previously imported paths will be lost.
 
 
-* When using MIG-backed vGPU on the RTX Pro 6000 Blackwell Server Edition, the vgpu-device-manager will fail to configure nodes with the default vgpu-device-manager configuration. 
+* When using MIG-backed vGPU on the RTX Pro 6000 Blackwell Server Edition, the vgpu-device-manager will fail to configure nodes with the default vgpu-device-manager configuration.
   To work around this, create a custom ConfigMap that adds the GFX suffix to the vGPU profile name.
-  All of the MIG-backed vGPU profiles are only supported on MIG instances created with the ``+gfx`` attribute. 
+  All of the MIG-backed vGPU profiles are only supported on MIG instances created with the ``+gfx`` attribute.
   Refer to the following example:
 
   .. code-block:: yaml
-    
+
     version: v1
     vgpu-configs:
       DC-1-2Q:
@@ -512,8 +1312,8 @@ Known Issues
 
   Create the ConfigMap, then update the ClusterPolicy with the name of the configMap in the ``vgpuDeviceManager.config.name``, and restart the vgpu-device-manager pod.
 
-- When using GKE 1.33+, there is a known issue where NVIDIA Container Toolkit will misconfigure the containerd `config.toml` file and prevent GPU Operator containers from starting up correctly. 
-  To resolve this issue, set the ``RUNTIME_CONFIG_SOURCE=file`` environment variable in the toolkit container. 
+- When using GKE 1.33+, there is a known issue where NVIDIA Container Toolkit will misconfigure the containerd `config.toml` file and prevent GPU Operator containers from starting up correctly.
+  To resolve this issue, set the ``RUNTIME_CONFIG_SOURCE=file`` environment variable in the toolkit container.
   You can set this environment variable by setting the below in the ClusterPolicy CR:
 
   .. code-block:: yaml
@@ -545,7 +1345,7 @@ New Features
     - KubeVirt and OpenShift Virtualization: VM with GPU passthrough (Ubuntu 22.04 only)
     - KubeVirt and OpenShift Virtualization: VM with time-slice vGPU (Ubuntu 22.04 only)
 
-  - RTX Pro 6000D 
+  - RTX Pro 6000D
 
     - KubeVirt and OpenShift Virtualization: VM with GPU passthrough (Ubuntu 22.04 only)
 
@@ -587,7 +1387,7 @@ New Features
 
   - 580.65.06 (recommended)
   - 570.172.08 (default)
-  - 535.261.03 
+  - 535.261.03
 
 .. _v25.3.2-known-issues:
 
@@ -596,20 +1396,20 @@ Known Issues
 
 * Starting with version **580.65.06**, the driver container has **Coherent Driver Memory Management (CDMM)** enabled by default to support **GB200** on Kubernetes.
   For more information about CDMM, refer to the `release notes <https://docs.nvidia.com/datacenter/tesla/tesla-release-notes-580-65-06/index.html#hardware-software-support>`__.
-  
+
   .. note::
 
     Currently, CDMM is not compatible with the **Multi-Instance GPUs (MIG)** sharing.
     CDMM is also not compatible with **GPU Direct Storage**.
     CDMM support for these features is planned for future driver updates.
     However, these limitations will remain in place until a future driver update removes them.
-  
+
   CDMM enablement applies only to **Grace-based systems** such as **GH200** and **GB200** and is ignored on other GPU platforms.
   NVIDIA strongly recommends keeping CDMM enabled with Kubernetes on supported systems to prevent memory over-reporting and uncontrolled GPU memory access.
 
 * For drivers 570.124.06, 570.133.20, 570.148.08, and 570.158.01,
-  GPU workloads cannot be scheduled on nodes that have a mix of MIG slices and full GPUs. 
-  This manifests as GPU pods getting stuck indefinitely in the ``Pending`` state. 
+  GPU workloads cannot be scheduled on nodes that have a mix of MIG slices and full GPUs.
+  This manifests as GPU pods getting stuck indefinitely in the ``Pending`` state.
   NVIDIA recommends that you upgrade the driver to version 570.172.08 to avoid this issue.
   For more detailed information, see GitHub issue https://github.com/NVIDIA/gpu-operator/issues/1361.
 
@@ -625,7 +1425,7 @@ Fixed Issues
 ------------
 
 * Fixed security vulnerabilities in NVIDIA Container Toolkit and related components.
-  This release addresses CVE-2025-23266 (Critical) and CVE-2025-23267 (High) that could allow 
+  This release addresses CVE-2025-23266 (Critical) and CVE-2025-23267 (High) that could allow
   arbitrary code execution and link following attacks in container environments.
   For complete details, refer to the `NVIDIA Security Bulletin <https://nvidia.custhelp.com/app/answers/detail/a_id/5659>`__.
 
@@ -659,13 +1459,13 @@ New Features
   - 535.247.01
 
 * Added support for Red Hat Enterprise Linux 9.
-  Non-precompiled driver containers for Red Hat Enterprise Linux 9.2, 9.4, 9.5, and 9.6 versions are available for x86 based platforms only. 
+  Non-precompiled driver containers for Red Hat Enterprise Linux 9.2, 9.4, 9.5, and 9.6 versions are available for x86 based platforms only.
   They are not available for ARM based systems.
 
 * Added support for Kubernetes v1.33.
 
 * Added support for setting the internalTrafficPolicy for the DCGM Exporter service.
-  You can configure this in the Helm chart value by setting ``dcgmexporter.service.internalTrafficPolicy`` to ``Local`` or ``Cluster`` (default). 
+  You can configure this in the Helm chart value by setting ``dcgmexporter.service.internalTrafficPolicy`` to ``Local`` or ``Cluster`` (default).
   Choose Local if you want to route internal traffic within the node only.
 
 .. _v25.3.1-known-issues:
@@ -674,8 +1474,8 @@ Known Issues
 ------------
 
 * For drivers 570.124.06, 570.133.20, 570.148.08, and 570.158.01,
-  GPU workloads cannot be scheduled on nodes that have a mix of MIG slices and full GPUs. 
-  This manifests as GPU pods getting stuck indefinitely in the ``Pending`` state. 
+  GPU workloads cannot be scheduled on nodes that have a mix of MIG slices and full GPUs.
+  This manifests as GPU pods getting stuck indefinitely in the ``Pending`` state.
   NVIDIA recommends that you upgrade the driver to version 570.172.08 to avoid this issue.
   For more detailed information, see GitHub issue https://github.com/NVIDIA/gpu-operator/issues/1361.
 
@@ -686,7 +1486,7 @@ Known Issues
 Fixed Issues
 ------------
 
-* Fixed an issue where the NVIDIADriver controller may enter an endless loop of creating and deleting a DaemonSet. 
+* Fixed an issue where the NVIDIADriver controller may enter an endless loop of creating and deleting a DaemonSet.
   This could occur when the NVIDIADriver DaemonSet does not tolerate a taint present on all nodes matching its configured nodeSelector, or when none of the DaemonSet pods have been scheduled yet.
   Refer to GitHub `pull request #1416 <https://github.com/NVIDIA/gpu-operator/pull/1416>`__ for more details.
 
@@ -717,32 +1517,32 @@ New Features
 
 * Added support for the NVIDIA GPU DRA Driver v25.3.0 component (coming soon) which enables Multi-Node NVLink through Kubernetes Dynamic Resource Allocation (DRA) and IMEX support.
 
-  This component can be installed alongside the GPU Operator. 
-  It is supported on Kubernetes v1.32 clusters, running on NVIDIA HGX GB200 NVL, and with CDI enabled on your GPU Operator. 
+  This component can be installed alongside the GPU Operator.
+  It is supported on Kubernetes v1.32 clusters, running on NVIDIA HGX GB200 NVL, and with CDI enabled on your GPU Operator.
 
-* Transitioned to installing the open kernel modules by default starting with R570 driver containers. 
+* Transitioned to installing the open kernel modules by default starting with R570 driver containers.
 
 * Added a new parameter, ``kernelModuleType``, to the ClusterPolicy and NVIDIADriver APIs which specifies how the GPU Operator and driver containers will choose kernel modules to use.
- 
+
   Valid values include:
 
   * ``auto``: Default and recommended option. ``auto`` means that the recommended kernel module type (open or proprietary) is chosen based on the GPU devices on the host and the driver branch used.
-  * ``open``: Use the NVIDIA Open GPU kernel module driver. 
+  * ``open``: Use the NVIDIA Open GPU kernel module driver.
   * ``proprietary``: Use the NVIDIA Proprietary GPU kernel module driver.
 
-  Currently, ``auto`` is only supported with the 570.86.15 and 570.124.06 or later driver containers. 
+  Currently, ``auto`` is only supported with the 570.86.15 and 570.124.06 or later driver containers.
   550 and 535 branch drivers do not yet support this mode.
 
-  In previous versions, the ``useOpenKernelModules`` field specified the driver containers to install the NVIDIA Open GPU kernel module driver. 
+  In previous versions, the ``useOpenKernelModules`` field specified the driver containers to install the NVIDIA Open GPU kernel module driver.
   This field is now deprecated and will be removed in a future release.
-  If you were using the ``useOpenKernelModules`` field, NVIDIA recommends that you update your configuration to use the ``kernelModuleType`` field instead.   
+  If you were using the ``useOpenKernelModules`` field, NVIDIA recommends that you update your configuration to use the ``kernelModuleType`` field instead.
 
 * Added support for Ubuntu 24.04 LTS.
 
 * Added support for NVIDIA HGX GB200 NVL and NVIDIA HGX B200.
   Note that HGX B200 requires a driver container version of 570.133.20 or later.
 
-* Added support for the NVIDIA Data Center GPU Driver version 570.124.06. 
+* Added support for the NVIDIA Data Center GPU Driver version 570.124.06.
 
 * Added support for KubeVirt and OpenShift Virtualization with vGPU v18 on H200NVL.
 
@@ -792,7 +1592,7 @@ New Features
     * ``2g.47gb`` :math:`\times` 1
     * ``3g.95gb`` :math:`\times` 1
 
-Improvements 
+Improvements
 ------------
 
 * Improved security by removing unnecessary permissions in the GPU Operator ClusterRole.
@@ -806,7 +1606,7 @@ Improvements
 Fixed Issues
 ------------
 
-* Removed default liveness probe from the ``nvidia-fs-ctr`` and ``nvidia-gdrcopy-ctr`` containers of the GPU driver daemonset. 
+* Removed default liveness probe from the ``nvidia-fs-ctr`` and ``nvidia-gdrcopy-ctr`` containers of the GPU driver daemonset.
   Long response times of the `lsmod` commands were causing timeout errors in the probe and unnecessary restarts of the container, resulting in the DaemonSet being in a bad state.
 
 * Fixed an issue where the GPU Operator failed to create a valid DaemonSet name on OpenShift Container Platform when using 64 kernel page size.
@@ -824,7 +1624,7 @@ Fixed Issues
 New Features
 ------------
 
-* Added support for the NVIDIA Data Center GPU Driver version 570.86.15. 
+* Added support for the NVIDIA Data Center GPU Driver version 570.86.15.
 * The default driver in this version is now 550.144.03.
   Refer to the :ref:`GPU Operator Component Matrix`
   on the platform support page for more details on supported drivers.
@@ -1184,11 +1984,11 @@ Known Limitations
 * Using NVIDIA vGPU on bare metal nodes and NVSwitch is not supported.
 * All worker nodes in the Kubernetes cluster must run the same operating system version to use the NVIDIA GPU Driver container.
   Alternatively, if you pre-install the NVIDIA GPU Driver on the nodes, then you can run different operating systems.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is also an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is also an alternative.
 * NVIDIA GPUDirect Storage (GDS) is not supported with secure boot enabled systems.
 * The NVIDIA GPU Operator can only be used to deploy a single NVIDIA GPU Driver type and version.
   The NVIDIA vGPU and Data Center GPU Driver cannot be used within the same cluster.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is an alternative.
 * The ``nouveau`` driver must be blacklisted when using NVIDIA vGPU.
   Otherwise the driver fails to initialize the GPU with the error ``Failed to enable MSI-X`` in the system journal logs.
   Additionally, all GPU Operator pods become stuck in the ``Init`` state.
@@ -1338,13 +2138,13 @@ Known Limitations
   argument so that the default value, ``false``, is used.
 * All worker nodes in the Kubernetes cluster must run the same operating system version to use the NVIDIA GPU Driver container.
   Alternatively, if you pre-install the NVIDIA GPU Driver on the nodes, then you can run different operating systems.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is also an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is also an alternative.
 * NVIDIA GPUDirect Storage (GDS) is not supported with secure boot enabled systems.
 * Driver Toolkit images are broken with Red Hat OpenShift version ``4.11.12`` and require cluster-level entitlements to be enabled
   in this case for the driver installation to succeed.
 * The NVIDIA GPU Operator can only be used to deploy a single NVIDIA GPU Driver type and version.
   The NVIDIA vGPU and Data Center GPU Driver cannot be used within the same cluster.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is an alternative.
 * The ``nouveau`` driver must be blacklisted when using NVIDIA vGPU.
   Otherwise the driver fails to initialize the GPU with the error ``Failed to enable MSI-X`` in the system journal logs.
   Additionally, all GPU Operator pods become stuck in the ``Init`` state.
@@ -1453,13 +2253,13 @@ Known Limitations
   argument so that the default value, ``false``, is used.
 * All worker nodes in the Kubernetes cluster must run the same operating system version to use the NVIDIA GPU Driver container.
   Alternatively, if you pre-install the NVIDIA GPU Driver on the nodes, then you can run different operating systems.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is also an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is also an alternative.
 * NVIDIA GPUDirect Storage (GDS) is not supported with secure boot enabled systems.
 * Driver Toolkit images are broken with Red Hat OpenShift version ``4.11.12`` and require cluster-level entitlements to be enabled
   in this case for the driver installation to succeed.
 * The NVIDIA GPU Operator can only be used to deploy a single NVIDIA GPU Driver type and version.
   The NVIDIA vGPU and Data Center GPU Driver cannot be used within the same cluster.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is an alternative.
 * The ``nouveau`` driver must be blacklisted when using NVIDIA vGPU.
   Otherwise the driver fails to initialize the GPU with the error ``Failed to enable MSI-X`` in the system journal logs.
   Additionally, all GPU Operator pods become stuck in the ``Init`` state.
@@ -1500,7 +2300,7 @@ New Features
 
   - Refer to :ref:`gpu-operator-helm-chart-options` for information about setting
     ``useOpenKernelModules`` if you manage the driver containers with the NVIDIA cluster policy custom resource definition.
-  - Refer to :doc:`gpu-driver-configuration` for information about setting ``spec.useOpenKernelModules``
+  - Refer to :doc:`nvidia-driver-configuration` for information about setting ``spec.useOpenKernelModules``
     if you manage the driver containers with the technology preview NVIDIA driver custom resource.
 
 * Includes these software component versions:
@@ -1602,13 +2402,13 @@ Known Limitations
   argument so that the default value, ``false``, is used.
 * All worker nodes in the Kubernetes cluster must run the same operating system version to use the NVIDIA GPU Driver container.
   Alternatively, if you pre-install the NVIDIA GPU Driver on the nodes, then you can run different operating systems.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is also an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is also an alternative.
 * NVIDIA GPUDirect Storage (GDS) is not supported with secure boot enabled systems.
 * Driver Toolkit images are broken with Red Hat OpenShift version ``4.11.12`` and require cluster-level entitlements to be enabled
   in this case for the driver installation to succeed.
 * The NVIDIA GPU Operator can only be used to deploy a single NVIDIA GPU Driver type and version.
   The NVIDIA vGPU and Data Center GPU Driver cannot be used within the same cluster.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is an alternative.
 * The ``nouveau`` driver must be blacklisted when using NVIDIA vGPU.
   Otherwise the driver fails to initialize the GPU with the error ``Failed to enable MSI-X`` in the system journal logs.
   Additionally, all GPU Operator pods become stuck in the ``Init`` state.
@@ -1628,7 +2428,7 @@ New Features
   running multiple GPU driver types and versions on the same cluster and adds
   support for multiple operating system versions.
   This feature is a technology preview.
-  Refer to :doc:`gpu-driver-configuration` for more information.
+  Refer to :doc:`nvidia-driver-configuration` for more information.
 
 * Added support for additional Linux kernel variants for precompiled driver containers.
 
@@ -1699,13 +2499,13 @@ Known Limitations
   argument so that the default value, ``false``, is used.
 * All worker nodes in the Kubernetes cluster must run the same operating system version to use the NVIDIA GPU Driver container.
   Alternatively, if you pre-install the NVIDIA GPU Driver on the nodes, then you can run different operating systems.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is also an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is also an alternative.
 * NVIDIA GPUDirect Storage (GDS) is not supported with secure boot enabled systems.
 * Driver Toolkit images are broken with Red Hat OpenShift version ``4.11.12`` and require cluster-level entitlements to be enabled
   in this case for the driver installation to succeed.
 * The NVIDIA GPU Operator can only be used to deploy a single NVIDIA GPU Driver type and version.
   The NVIDIA vGPU and Data Center GPU Driver cannot be used within the same cluster.
-  The technical preview feature that provides :doc:`gpu-driver-configuration` is an alternative.
+  The technical preview feature that provides :doc:`nvidia-driver-configuration` is an alternative.
 * The ``nouveau`` driver must be blacklisted when using NVIDIA vGPU.
   Otherwise the driver fails to initialize the GPU with the error ``Failed to enable MSI-X`` in the system journal logs.
   Additionally, all GPU Operator pods become stuck in the ``Init`` state.

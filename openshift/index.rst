@@ -10,10 +10,13 @@ NVIDIA GPU Operator on Red Hat OpenShift Container Platform
    Installation and Upgrade Overview <steps-overview.rst>
    NFD Operator Installation <install-nfd.rst>
    GPU Operator Installation <install-gpu-ocp.rst>
+   dra-gpu-ocp.rst
    nvaie-with-ocp.rst
    mig-ocp.rst
    clean-up.rst
    mirror-gpu-ocp-disconnected.rst
+   deploy-gpu-ocp-ipv6.rst
+   known-issues.rst
    enable-gpu-monitoring-dashboard.rst
    time-slicing-gpus-in-openshift.rst
    openshift-virtualization.rst

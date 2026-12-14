@@ -25,11 +25,6 @@
 Install NVIDIA GPU Operator in Air-Gapped Environments
 ######################################################
 
-.. contents::
-   :local:
-   :backlinks: none
-   :depth: 2
-
 ******************************
 About Air-Gapped Installations
 ******************************
@@ -293,7 +288,32 @@ Sample ``values.yaml`` override pattern:
      image:
        repository: <repo.example.com:port>
        pullPolicy: IfNotPresent
+       # If tag is omitted, the chart uses Chart.AppVersion.
+       # tag:
      imagePullSecrets: []
+
+
+DRA Driver Image
+================
+
+If you deploy the ``GPUCluster`` custom resource definition, mirror the DRA Driver for NVIDIA GPUs image in addition to the other GPU Operator images:
+
+.. code-block:: console
+
+   $ docker pull registry.k8s.io/dra-driver-nvidia/dra-driver-nvidia-gpu:v${dra_version}
+
+Tag and push this image to the local registry, then configure its location in ``values.yaml``:
+
+.. code-block:: yaml
+
+   draDriver:
+     repository: <repo.example.com:port>/<local-path>
+     image: dra-driver-nvidia-gpu
+     version: v${dra_version}
+     imagePullSecrets: []
+
+Use the remaining ``GPUCluster`` installation settings from :doc:`DRA Driver for NVIDIA GPUs <dra-intro-install>`.
+The ``GPUCluster`` and ComputeDomain custom resource definitions are packaged in the GPU Operator chart and do not require a separate download during installation.
 
 
 ************************
@@ -321,14 +341,6 @@ local mirror repository for their OS distribution and make the following package
        linux-image-${KERNEL_VERSION}
        linux-modules-${KERNEL_VERSION}
 
-    centos:
-       elfutils-libelf.x86_64
-       elfutils-libelf-devel.x86_64
-       kernel-headers-${KERNEL_VERSION}
-       kernel-devel-${KERNEL_VERSION}
-       kernel-core-${KERNEL_VERSION}
-       gcc-${GCC_VERSION}
-
     rhel/rhcos:
        kernel-headers-${KERNEL_VERSION}
        kernel-devel-${KERNEL_VERSION}
@@ -338,8 +350,6 @@ local mirror repository for their OS distribution and make the following package
 For example, for Ubuntu, these packages can be found at ``archive.ubuntu.com``.
 This is the mirror to be replicate locally for your cluster.
 You can use ``apt-mirror`` to mirror these packages to your local package repository server.
-
-For CentOS, ``reposync`` can be used to create the local mirror.
 
 After all the required packages are mirrored to the local repository, repo lists need to be created following
 distribution specific documentation. A ``ConfigMap`` containing the repo list file needs to be created in
@@ -364,30 +374,6 @@ An example of repo list is shown below for Ubuntu 24.04 (access to local package
    deb [arch=amd64] http://<local pkg repository>/ubuntu/mirror/archive.ubuntu.com/ubuntu noble main universe
    deb [arch=amd64] http://<local pkg repository>/ubuntu/mirror/archive.ubuntu.com/ubuntu noble-updates main universe
    deb [arch=amd64] http://<local pkg repository>/ubuntu/mirror/archive.ubuntu.com/ubuntu noble-security main universe
-
-An example of repo list is shown below for CentOS 8 (access to local package repository via HTTP):
-
-``custom-repo.repo``:
-
-.. code-block::
-
-   [baseos]
-   name=CentOS Linux $releasever - BaseOS
-   baseurl=http://<local pkg repository>/repos/centos/$releasever/$basearch/os/baseos/
-   gpgcheck=0
-   enabled=1
-
-   [appstream]
-   name=CentOS Linux $releasever - AppStream
-   baseurl=http://<local pkg repository>/repos/centos/$releasever/$basearch/os/appstream/
-   gpgcheck=0
-   enabled=1
-
-   [extras]
-   name=CentOS Linux $releasever - Extras
-   baseurl=http://<local pkg repository>/repos/centos/$releasever/$basearch/os/extras/
-   gpgcheck=0
-   enabled=1
 
 Create a ``ConfigMap`` object from the file:
 
@@ -428,11 +414,11 @@ Deploy GPU Operator
 
 Download and deploy GPU Operator Helm Chart with the updated ``values.yaml``.
 
-Fetch the chart from the NGC repository:
+Download the chart from the NGC repository:
 
 .. code-block:: console
 
-    $ helm fetch https://helm.ngc.nvidia.com/nvidia/charts/gpu-operator-${version}.tgz
+    $ helm pull https://helm.ngc.nvidia.com/nvidia/charts/gpu-operator-${version}.tgz
 
 Install the GPU Operator with the customized ``values.yaml``:
 

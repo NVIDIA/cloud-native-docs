@@ -103,18 +103,48 @@ Prerequisites
 
 * `Install the OpenShift Virtualization Operator <https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/virtualization/installing>`__.
 * `Install the virtctl client <https://docs.redhat.com/en/documentation/openshift_container_platform/latest/html/virtualization/getting-started#installing-virtctl_virt-using-the-cli-tools>`__.
-* Starting with OpenShift Virtualization 4.12.3 and 4.13.0, set the ``disableMDevConfiguration`` feature gate:
+* You must disable OpenShift Virtualization mediated device management to prevent conflicts with the GPU Operator:
 
-  .. code-block:: console
+  .. tab-set::
 
-     $ kubectl patch hyperconverged -n openshift-cnv  kubevirt-hyperconverged --type='json' -p='[{"op": "add", "path": "/spec/featureGates/disableMDevConfiguration", "value": true}]'
+    .. tab-item:: OpenShift Virtualization v4.23.0 or newer
+      :selected:
 
-  *Example Output*
+      Set the ``spec.virtualization.mediatedDevicesConfiguration.enabled`` field to ``false``:
 
-  .. code-block:: output
+      .. code-block:: console
 
-     hyperconverged.hco.kubevirt.io/kubevirt-hyperconverged patched
+        $ oc patch hyperconverged -n openshift-cnv kubevirt-hyperconverged --type='merge' \
+          -p='{"spec":{"virtualization":{"mediatedDevicesConfiguration":{"enabled": false}}}}'
 
+      *Example Output*
+
+      .. code-block:: output
+
+        hyperconverged.hco.kubevirt.io/kubevirt-hyperconverged patched
+
+    .. tab-item:: Earlier versions of OpenShift Virtualization
+
+      Set the ``disableMDevConfiguration`` feature gate:
+
+      .. code-block:: console
+
+        $ oc patch hyperconverged -n openshift-cnv kubevirt-hyperconverged --type='json' \
+          -p='[{"op": "add", "path": "/spec/featureGates/disableMDevConfiguration", "value": true}]'
+
+      *Example Output*
+
+      .. code-block:: output
+
+        hyperconverged.hco.kubevirt.io/kubevirt-hyperconverged patched
+
+      .. note::
+
+         in OpenShit Virtualization v4.22.x, use the full versioned name for the hyperconverged custom resource:
+
+         .. code-block:: console
+
+            $ oc patch hyperconvergeds.v1beta1.hco.kubevirt.io -n openshift-cnv  kubevirt-hyperconverged --type='json' -p='[{"op": "add", "path": "/spec/featureGates/disableMDevConfiguration", "value": true}]'
 
 * If planning to use NVIDIA vGPU, SR-IOV must be enabled in the BIOS if your GPUs are based on the NVIDIA Ampere architecture or later. Refer to the `NVIDIA vGPU Documentation <https://docs.nvidia.com/grid/latest/grid-vgpu-user-guide/index.html#prereqs-vgpu>`_ to ensure you have met all the prerequisites for using NVIDIA vGPU.
 
@@ -249,44 +279,29 @@ Use the following steps to build the vGPU Manager container and push it to a pri
       $ git clone https://github.com/NVIDIA/gpu-driver-container.git
       $ cd gpu-driver-container
 
-#. Copy the NVIDIA vGPU manager from your extracted ZIP file to the operating system version you want to build the image for:
-   * We use RHEL 8 as an example.
-
-   Copy ``<local-driver-download-directory>/\*-vgpu-kvm.run`` to ``vgpu-manager/rhel8/``.
+#. Copy the NVIDIA vGPU Manager installer from your extracted ZIP file to the RHEL 9 build context.
 
    .. code-block:: console
 
-      $ cp <local-driver-download-directory>/*-vgpu-kvm.run vgpu-manager/rhel8/
+      $ cp <local-driver-download-directory>/*-vgpu-kvm.run vgpu-manager/rhel9/
 
 #. Set the following environment variables.
 
    * ``PRIVATE_REGISTRY`` - Name of the private registry used to store the driver image.
    * ``VGPU_HOST_DRIVER_VERSION`` - The NVIDIA vGPU Manager version downloaded from the NVIDIA Software Portal.
-   * ``OS_TAG`` - This must match the Guest OS version.
+   * ``OS_TAG`` - The operating system suffix that the GPU Operator appends to the vGPU Manager version.
+     Set it to ``rhel9`` for OpenShift 4.19 through 4.22 or ``rhcos4.18`` for OpenShift 4.18.
 
-.. note::
-   The driver container image tag for OpenShift has changed after the OCP 4.19 release.
-   Refer to `OpenShift Container Platform 4.19 Release Notes section 1.4.5 <https://docs.redhat.com/en/documentation/openshift_container_platform/4.19/html/release_notes/ocp-4-19-release-notes#ocp-4-19-rhcos-split-layers_release-notes>`_,
-   `RHEL Versions Utilized by RHEL CoreOS and OCP <https://access.redhat.com/articles/6907891>`_,
-   and `Split RHCOS into layers: /etc/os-release <https://github.com/openshift/enhancements/blob/master/enhancements/rhcos/split-rhcos-into-layers.md#etcos-release>`_
-   for more information.
-
-
-   For RedHat OpenShift 4.18 or earlier, specify ``rhcos4.x`` where _x_ is the supported minor OCP version.
+   For example, on OpenShift 4.19 through 4.22:
 
    .. code-block:: console
 
-         $ export PRIVATE_REGISTRY=my/private/registry VGPU_HOST_DRIVER_VERSION=580.82.07 OS_TAG=rhcos4.18
+      $ export PRIVATE_REGISTRY=my/private/registry VGPU_HOST_DRIVER_VERSION=580.82.07 OS_TAG=rhel9
 
-   For OpenShift 4.19 and later, specify ``rhel9.6`` instead.
+   .. note::
 
-   .. code-block:: console
-
-      $ export PRIVATE_REGISTRY=my/private/registry VGPU_HOST_DRIVER_VERSION=580.82.07 OS_TAG=rhel9.6
-.. note::
-
-   The recommended registry to use is the Integrated OpenShift Container Platform registry.
-   For more information about the registry, refer to `Accessing the registry <https://docs.openshift.com/container-platform/latest/registry/accessing-the-registry.html>`_.
+      The recommended registry to use is the Integrated OpenShift Container Platform registry.
+      For more information about the registry, refer to `Accessing the registry <https://docs.openshift.com/container-platform/latest/registry/accessing-the-registry.html>`_.
 
 #. Build the NVIDIA vGPU Manager image.
 
@@ -504,18 +519,43 @@ The following example permits the A10 GPU device, the device names for the GPUs 
 
 #. Modify the ``HyperConverged`` custom resource like the following partial examples.
 
-   .. code-block:: yaml
+   .. tab-set::
 
-      ...
-      spec:
-         featureGates:
-            disableMDevConfiguration: true
-         permittedHostDevices: # Defines VM devices to import.
-            pciHostDevices: # Include for GPU passthrough
-            - externalResourceProvider: true
-              pciDeviceSelector: 10DE:2236
-              resourceName: nvidia.com/GA102GL_A10
-      ...
+      .. tab-item:: OpenShift Virtualization v4.23.0 or newer
+         :selected:
+
+         .. code-block:: yaml
+
+            apiVersion: hco.kubevirt.io/v1
+            kind: HyperConverged
+            ...
+            spec:
+              virtualization:
+                mediatedDevicesConfiguration:
+                  enabled: false
+                permittedHostDevices: # Defines VM devices to import.
+                  pciHostDevices: # Include for GPU passthrough
+                  - externalResourceProvider: true
+                    pciDeviceSelector: 10DE:2236
+                    resourceName: nvidia.com/GA102GL_A10
+            ...
+
+      .. tab-item:: Earlier versions of OpenShift Virtualization
+
+         .. code-block:: yaml
+
+            apiVersion: hco.kubevirt.io/v1beta1
+            kind: HyperConverged
+            ...
+            spec:
+              featureGates:
+                disableMDevConfiguration: true
+              permittedHostDevices: # Defines VM devices to import.
+                pciHostDevices: # Include for GPU passthrough
+                - externalResourceProvider: true
+                  pciDeviceSelector: 10DE:2236
+                  resourceName: nvidia.com/GA102GL_A10
+            ...
 
    Replace the values in the YAML as follows.
 
@@ -567,18 +607,43 @@ The following example permits the A10-12Q vGPU device, the device names for the 
 
 #. Modify the ``HyperConverged`` custom resource like the following partial examples.
 
-   .. code-block:: yaml
+   .. tab-set::
 
-      ...
-      spec:
-        featureGates:
-          disableMDevConfiguration: true
-        permittedHostDevices: # Defines VM devices to import.
-          mediatedDevices: # Include for vGPU
-          - externalResourceProvider: true
-            mdevNameSelector: NVIDIA A10-12Q
-            resourceName: nvidia.com/NVIDIA_A10-12Q
-      ...
+      .. tab-item:: OpenShift Virtualization v4.23.0 or newer
+         :selected:
+
+         .. code-block:: yaml
+
+            apiVersion: hco.kubevirt.io/v1
+            kind: HyperConverged
+            ...
+            spec:
+              virtualization:
+                 mediatedDevicesConfiguration:
+                    enabled: false
+                 permittedHostDevices: # Defines VM devices to import.
+                   mediatedDevices: # Include for vGPU
+                   - externalResourceProvider: true
+                     mdevNameSelector: NVIDIA A10-12Q
+                     resourceName: nvidia.com/NVIDIA_A10-12Q
+            ...
+
+      .. tab-item:: Earlier versions of OpenShift Virtualization
+
+         .. code-block:: yaml
+
+            apiVersion: hco.kubevirt.io/v1beta1
+            kind: HyperConverged
+            ...
+            spec:
+              featureGates:
+                disableMDevConfiguration: true
+              permittedHostDevices: # Defines VM devices to import.
+                mediatedDevices: # Include for vGPU
+                - externalResourceProvider: true
+                  mdevNameSelector: NVIDIA A10-12Q
+                  resourceName: nvidia.com/NVIDIA_A10-12Q
+            ...
 
    Replace the values in the YAML as follows.
 

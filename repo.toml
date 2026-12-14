@@ -45,6 +45,8 @@ sphinx_conf_py_extra = """
   html_domain_indices = False
   html_use_index = False
   html_extra_path = ["versions1.json"]
+  if os.path.exists("llms.txt"):
+    html_extra_path.append("llms.txt")
   html_static_path = ["${root}/css"]
   html_css_files = ["custom.css"]
 
@@ -72,6 +74,8 @@ sphinx_conf_py_extra = """
                 ("_build/docs/edge/latest/objects.inv", None)),
     "cc": ("https://docs.nvidia.com/datacenter/cloud-native/confidential-containers/latest/",
                 ("_build/docs/confidential-containers/latest/objects.inv", None)),
+    "pv": ("https://docs.nvidia.com/datacenter/cloud-native/partner-validated/latest/",
+                ("_build/docs/partner-validated/latest/objects.inv", None)),
   }
   rst_epilog = ".. |gitlab_mr_url| replace:: Sorry Charlie...not a merge request."
   if os.environ.get("CI_MERGE_REQUEST_IID") is not None:
@@ -106,8 +110,8 @@ project_build_order = [
 docs_root = "${root}/container-toolkit"
 project = "container-toolkit"
 name = "NVIDIA Container Toolkit"
-version = "1.19.1"
-source_substitutions = {version = "1.19.1"}
+version = "1.20.2"
+source_substitutions = {version = "1.20.2"}
 copyright_start = 2020
 redirects = [
   { path="concepts.html", target="index.html" },
@@ -171,13 +175,14 @@ output_format = "linkcheck"
 docs_root = "${root}/gpu-operator"
 project = "gpu-operator"
 name = "NVIDIA GPU Operator"
-version = "26.3"  # Update repo_docs.projects.openshift.version to match latest patch version maj.min.patch
-source_substitutions = { minor_version = "26.3", version = "v26.3.1", recommended = "580.126.20", dra_version = "25.12.0" }
+version = "26.7"  # Update repo_docs.projects.openshift.version to match latest patch version maj.min.patch
+source_substitutions = { minor_version = "26.7", version = "v26.7.3", recommended = "595.91.07", dra_version = "0.5.1", kata_version = "4.0.0" }
 copyright_start = 2020
 sphinx_exclude_patterns = [
   "life-cycle-policy.rst",
 ]
 redirects = [
+  { path="gpu-driver-configuration.html", target="nvidia-driver-configuration.html" },
   { path="openshift/introduction.html", project="openshift", target="introduction.html" },
   { path="openshift/time-slicing-gpus-in-openshift.html", project="openshift", target="time-slicing-gpus-in-openshift.html" },
   { path="openshift/enable-gpu-monitoring-dashboard.html", project="openshift", target="enable-gpu-monitoring-dashboard.html" },
@@ -205,23 +210,12 @@ build_by_default = false
 output_format = "linkcheck"
 
 
-[repo_docs.projects.confidential-containers]
-docs_root = "${root}/confidential-containers"
-project = "confidential-containers"
-name = "NVIDIA Confidential Containers Architecture"
-version = "1.0.0"
-copyright_start = 2020
-
-[repo_docs.projects.confidential-containers.builds.linkcheck]
-build_by_default = false
-output_format = "linkcheck"
-
-
 [repo_docs.projects.openshift]
 docs_root = "${root}/openshift"
 project = "gpu-operator-openshift"
 name = "NVIDIA GPU Operator on Red Hat OpenShift Container Platform"
-version = "26.3"  # Check that this value matches maj.min version of repo_docs.projects.gpu-operator.version
+version = "26.7"  # Check that this value matches maj.min version of repo_docs.projects.gpu-operator.version
+source_substitutions = { version = "26.7", recommended = "595.91.07" }  # Keep in sync with the version value above
 copyright_start = 2020
 sphinx_exclude_patterns = [
   "get-entitlement.rst",
