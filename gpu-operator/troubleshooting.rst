@@ -265,17 +265,4 @@ EFI + Secure Boot
 *********************
 
 
-.. rubric:: Issue
-   :class: h4
-
-GPU Driver pod fails to deploy.
-
-.. rubric:: Root Cause
-   :class: h4
-
-EFI Secure Boot is currently not supported with GPU Operator
-
-.. rubric:: Action
-   :class: h4
-
-Disable EFI Secure Boot on the server.
+For supported Ubuntu configurations and driver setup, refer to :ref:`precompiled-driver-secure-boot`.

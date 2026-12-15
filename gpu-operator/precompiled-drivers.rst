@@ -55,6 +55,16 @@ Limitations and Restrictions
 
 * Precompiled driver containers do not support NVIDIA vGPU or GPUDirect Storage (GDS).
 
+.. _precompiled-driver-secure-boot:
+
+Secure Boot on Ubuntu
+=====================
+
+To use Secure Boot on Ubuntu, choose a supported configuration and an NVIDIA NGC driver container
+with precompiled kernel modules signed by a key the node trusts.
+The container must match the running kernel and the configured driver branch.
+Refer to :ref:`supported-precompiled-drivers` for the configurations supported by this GPU Operator release.
+
 
 **********************************************************
 Determining if a Precompiled Driver Container is Available

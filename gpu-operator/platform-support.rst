@@ -167,11 +167,11 @@ The following NVIDIA data center GPUs are supported on x86 based platforms:
     +-------------------------+------------------------+
     | NVIDIA T400             | Turing                 |
     +-------------------------+------------------------+
-     
+
      .. note::
 
       NVIDIA RTX PRO 6000 Blackwell Server Edition notes:
-        * Driver versions 575.57.08 or later is required.  
+        * Driver versions 575.57.08 or later is required.
         * MIG is not supported on the 575.57.08 driver release.
         * You must disable High Memory Mode (HMM) in UVM by :ref:`Customizing NVIDIA GPU Driver Parameters during Installation`.
 
@@ -332,7 +332,7 @@ The GPU Operator has been validated in the following scenarios:
     `Ubuntu kernel lifecycle and enablement stack <https://ubuntu.com/kernel/lifecycle>`_ page for more information.
     NVIDIA recommends disabling automatic updates for the Linux kernel that are performed
     by the ``unattended-upgrades`` package to prevent an upgrade to an unsupported kernel version.
- 
+
 
     .. note::
 
@@ -412,6 +412,8 @@ The GPU Operator has been validated in the following scenarios:
          - 1.24---1.31
          -
 
+
+.. _supported-precompiled-drivers:
 
 Supported Precompiled Drivers
 -----------------------------
