@@ -77,7 +77,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="None"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Dec 14, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 16, 2026"/>
   
     
     <script src="_static/searchtools.js"></script>
@@ -430,28 +430,39 @@
 <span id="dra-mig-ocp"></span><h1>Configuring and Verifying DynamicMIG with the DRA Driver on OpenShift<a class="headerlink" href="#configuring-and-verifying-dynamicmig-with-the-dra-driver-on-openshift" title="Permalink to this headline">#</a></h1>
 <section id="introduction">
 <h2>Introduction<a class="headerlink" href="#introduction" title="Permalink to this headline">#</a></h2>
-<p>DynamicMIG extends the DRA-based GPU allocation workflow described in <a class="reference internal" href="dra-gpu-ocp.html#dra-gpu-ocp"><span class="std std-ref">Installing the NVIDIA GPU Operator with DRA on OpenShift</span></a> with on-demand Multi-Instance GPU partitioning.
-The DRA driver creates and destroys MIG partitions when workloads request them, so you do not pre-configure partition geometry on the node.</p>
-<p><code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> is an <strong>alpha</strong> feature gate of the DRA driver and is disabled by default.</p>
-<p>This guide is validated on Red Hat OpenShift Container Platform 4.22.24 and 5.0.3 with GPU Operator 26.7.
-DynamicMIG is validated on A100, H100 and B200 GPUs.
-The commands are identical on both OpenShift versions.
-The only difference is the <code class="docutils literal notranslate"><span class="pre">DRAPartitionableDevices</span></code> feature gate, which OCP 5.0 enables by default and which you must enable explicitly on OCP 4.22.</p>
-<div class="admonition important">
-<p class="admonition-title">Important</p>
-<p>A cluster can have either a <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource for DRA or a <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> resource for the Device Plugin, but not both.
-This page assumes the DRA installation from <a class="reference internal" href="dra-gpu-ocp.html#dra-gpu-ocp"><span class="std std-ref">Installing the NVIDIA GPU Operator with DRA on OpenShift</span></a> as its starting point.</p>
-</div>
+<p>DynamicMIG provides on-demand Multi-Instance GPU (MIG) partitioning through Dynamic Resource Allocation (DRA).
+The DRA driver creates MIG partitions when workloads request them and destroys the partitions when the workloads release them.
+You can run workloads that require different MIG profiles without preconfiguring a fixed partition layout on each node.</p>
+<p>DynamicMIG replaces static MIG discovery.
+When the GPU kubelet plugin starts with <code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> enabled, it destroys MIG partitions that the DRA driver did not create.
+Do not enable <code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> on nodes with MIG partitions that you need to keep.</p>
+<p>Before you begin, review the <a class="reference external" href="https://dra-driver-nvidia-gpu.sigs.k8s.io/docs/guides/gpu-allocation/mig/#limitations-and-considerations">Dynamic MIG limitations and considerations</a> in the upstream DRA driver documentation.</p>
 </section>
 <section id="prerequisites">
 <h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Permalink to this headline">#</a></h2>
+<p>Verify the following prerequisites:</p>
 <ul class="simple">
-<li><p>Red Hat OpenShift Container Platform 4.22 or later.</p></li>
-<li><p>The DRA installation from <a class="reference internal" href="dra-gpu-ocp.html#dra-gpu-ocp"><span class="std std-ref">Installing the NVIDIA GPU Operator with DRA on OpenShift</span></a> completed, with NFD running and the GPU Operator installed.</p></li>
+<li><p>A working Red Hat OpenShift Container Platform 4.22 or later cluster with a GPU worker node. Refer to <a class="reference internal" href="prerequisites.html"><span class="doc">Prerequisites for GPU Operator on OpenShift</span></a>.</p></li>
+<li><p>The Node Feature Discovery (NFD) Operator installed and running. Refer to <a class="reference internal" href="install-nfd.html#install-nfd"><span class="std std-ref">Installing the Node Feature Discovery Operator on OpenShift</span></a>.</p></li>
 <li><p>A MIG-capable GPU, such as an A100, H100, or B200.</p></li>
 <li><p>The GPU driver version must be 580 or later.</p></li>
 </ul>
-<p>On OCP 4.22, you must enable the <code class="docutils literal notranslate"><span class="pre">DRAPartitionableDevices</span></code> feature gate before you install the GPU Operator:</p>
+<p>This guide is validated on Red Hat OpenShift Container Platform 4.22.24 and 5.0.3 with GPU Operator 26.7.
+DynamicMIG is validated on A100, H100, and B200 GPUs.</p>
+<p><code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> is an <strong>alpha</strong> feature gate of the DRA driver and is disabled by default.
+It requires the Kubernetes <code class="docutils literal notranslate"><span class="pre">DRAPartitionableDevices</span></code> feature gate.
+OpenShift Container Platform (OCP) 4.22 requires you to enable <code class="docutils literal notranslate"><span class="pre">DRAPartitionableDevices</span></code> explicitly.
+OCP 5.0 enables this gate by default.</p>
+<p>For clusters with RHCOS 10 nodes, resolve <a class="reference internal" href="known-issues.html#openshift-known-issues-ocp5-default-driver"><span class="std std-ref">Driver Pods Fail on RHCOS 10 Nodes</span></a> as part of the DRA installation.</p>
+</section>
+<section id="enable-dynamicmig">
+<h2>Enable DynamicMIG<a class="headerlink" href="#enable-dynamicmig" title="Permalink to this headline">#</a></h2>
+<p>Install the GPU Operator with DRA, then enable <code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code>:</p>
+<ol class="arabic">
+<li><p>Configure the <code class="docutils literal notranslate"><span class="pre">DRAPartitionableDevices</span></code> feature gate for your OpenShift version:</p>
+<ol class="arabic">
+<li><p>On OCP 4.x, enable the feature gate:</p>
+<p>The <code class="docutils literal notranslate"><span class="pre">CustomNoUpgrade</span></code> feature set blocks cluster upgrades.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>cat &lt;&lt;EOF <span class="p">|</span> oc apply -f -
 <span class="go">apiVersion: config.openshift.io/v1</span>
 <span class="go">kind: FeatureGate</span>
@@ -465,47 +476,35 @@ This page assumes the DRA installation from <a class="reference internal" href="
 <span class="go">EOF</span>
 </pre></div>
 </div>
-<p>The <code class="docutils literal notranslate"><span class="pre">CustomNoUpgrade</span></code> feature set blocks cluster upgrades.
-OCP 5.0 enables <code class="docutils literal notranslate"><span class="pre">DRAPartitionableDevices</span></code> by default, and no <code class="docutils literal notranslate"><span class="pre">FeatureGate</span></code> resource is required.</p>
-<p>Newly installed OCP 5.0 clusters use RHCOS 10 nodes, where the default driver image fails to load kernel modules.
-Refer to <a class="reference internal" href="known-issues.html#openshift-known-issues-ocp5-default-driver"><span class="std std-ref">Default driver container fails on newly installed OpenShift Container Platform 5.0 clusters</span></a> for the affected driver versions and the workaround before you create the <code class="docutils literal notranslate"><span class="pre">NVIDIADriver</span></code> resource.
-OCP 4.22 clusters use RHCOS 9 nodes, where the default driver image works unchanged.</p>
-</section>
-<section id="enable-dynamicmig">
-<h2>Enable DynamicMIG<a class="headerlink" href="#enable-dynamicmig" title="Permalink to this headline">#</a></h2>
-<p>Create the <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource with the <code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> feature gate before you create the <code class="docutils literal notranslate"><span class="pre">NVIDIADriver</span></code> resource.
-The <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> controller assigns the <code class="docutils literal notranslate"><span class="pre">nvidia.com/gpu.deploy.*</span></code> placement labels that all operands select on.</p>
-<ol class="arabic">
-<li><p>Extract the default <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> example from the CSV, add the <code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> feature gate, and apply it:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc get csv -n nvidia-gpu-operator <span class="nv">$STARTING_CSV</span> -o <span class="nv">jsonpath</span><span class="o">=</span><span class="s1">&#39;{.metadata.annotations.alm-examples}&#39;</span> <span class="se">\</span>
-  <span class="p">|</span> jq -r <span class="s1">&#39;map(select(.kind == &quot;GPUCluster&quot;)) | .[0]&#39;</span> <span class="se">\</span>
-  <span class="p">|</span> jq <span class="s1">&#39;.spec.draDriver.featureGates = {&quot;DynamicMIG&quot;: true}&#39;</span> <span class="se">\</span>
-  <span class="p">|</span> oc apply -f -
-</pre></div>
-</div>
-<p><em>Example Output</em></p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">gpucluster.nvidia.com/gpu-cluster created</span>
-</pre></div>
-</div>
-<p><code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> is mutually exclusive with <code class="docutils literal notranslate"><span class="pre">PassthroughSupport</span></code>, <code class="docutils literal notranslate"><span class="pre">NVMLDeviceHealthCheck</span></code>, and <code class="docutils literal notranslate"><span class="pre">MPSSupport</span></code>.
-The driver refuses to start if you enable any of these gates together.</p>
 </li>
-<li><p>If the <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource already exists from the DRA installation in <a class="reference internal" href="dra-gpu-ocp.html#dra-gpu-ocp"><span class="std std-ref">Installing the NVIDIA GPU Operator with DRA on OpenShift</span></a>, add the feature gate to the existing resource instead:</p>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc patch gpucluster gpu-cluster -n nvidia-gpu-operator --type merge <span class="se">\</span>
+<li><p>On OCP 5.x, the feature gate is enabled by default. No action is required.</p></li>
+</ol>
+</li>
+<li><p>Complete <a class="reference internal" href="dra-gpu-ocp.html#dra-gpu-ocp"><span class="std std-ref">Installing the NVIDIA GPU Operator with DRA on OpenShift</span></a> procedure and then return to this procedure.</p></li>
+<li><p>Enable <code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> in the <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource:</p>
+<p><code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> is mutually exclusive with <code class="docutils literal notranslate"><span class="pre">PassthroughSupport</span></code>, <code class="docutils literal notranslate"><span class="pre">NVMLDeviceHealthCheck</span></code>, and <code class="docutils literal notranslate"><span class="pre">MPSSupport</span></code>.
+Disable any conflicting gates before applying the patch.</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc patch gpucluster gpu-cluster --type merge <span class="se">\</span>
   -p <span class="s1">&#39;{&quot;spec&quot;:{&quot;draDriver&quot;:{&quot;featureGates&quot;:{&quot;DynamicMIG&quot;:true}}}}&#39;</span>
 </pre></div>
 </div>
+<p><em>Example Output</em></p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="go">gpucluster.nvidia.com/gpu-cluster patched</span>
+</pre></div>
+</div>
+<p>The Operator restarts the DRA driver pods to apply the change.</p>
 </li>
-<li><p>Create the <code class="docutils literal notranslate"><span class="pre">NVIDIADriver</span></code> resource as described in <a class="reference internal" href="dra-gpu-ocp.html#dra-gpu-ocp"><span class="std std-ref">Installing the NVIDIA GPU Operator with DRA on OpenShift</span></a>.</p></li>
-</ol>
-<div class="admonition note">
-<p class="admonition-title">Note</p>
-<p>On Ampere GPUs, such as the A100, MIG mode must be enabled and current before the DRA kubelet plugin starts, because these GPUs cannot toggle MIG mode without a GPU reset.
-<code class="docutils literal notranslate"><span class="pre">nvidia-smi</span> <span class="pre">-mig</span> <span class="pre">1</span></code> on a GPU that is in use only sets the pending mode, and the current mode stays <code class="docutils literal notranslate"><span class="pre">Disabled</span></code> until the GPU resets.
-If the plugin starts while the mode is disabled, it publishes a non-partitionable resource slice, and you must restart it after the mode becomes current.
-To enable MIG mode, free the GPU by deleting the DRA kubelet plugin and DCGM exporter pods, set the pending mode, and reboot the node:
-the pending mode becomes current at GPU initialization during boot.
-Hopper and later architectures, such as the H100 and B200, enable MIG mode on demand and require no manual step.</p>
+<li><p>On NVIDIA Ampere GPUs, such as the A100, enable MIG mode and reset the GPU as described below.
+Skip this step on NVIDIA Hopper and later architectures.
+These later architectures enable MIG mode on demand.</p>
+<p>NVIDIA Ampere GPUs require a GPU reset to enable MIG mode.
+Running <code class="docutils literal notranslate"><span class="pre">nvidia-smi</span> <span class="pre">-mig</span> <span class="pre">1</span></code> on a GPU that is in use only sets the pending mode and the current mode stays <code class="docutils literal notranslate"><span class="pre">Disabled</span></code> until the GPU resets.
+If the plugin starts while the mode is disabled, it publishes a non-partitionable resource slice and you must restart the plugin after the mode becomes current.</p>
+<p>Identify the driver pod and its GPU worker node:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc get pods -n nvidia-gpu-operator -o wide
+</pre></div>
+</div>
+<p>Check the current and pending MIG modes from the driver pod:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc <span class="nb">exec</span> -n nvidia-gpu-operator &lt;driver-pod&gt; -c nvidia-driver-ctr -- nvidia-smi --query-gpu<span class="o">=</span>mig.mode.current,mig.mode.pending --format<span class="o">=</span>csv
 </pre></div>
 </div>
@@ -514,12 +513,14 @@ Hopper and later architectures, such as the H100 and B200, enable MIG mode on de
 <span class="go">Disabled, Disabled</span>
 </pre></div>
 </div>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc delete pod -n nvidia-gpu-operator -l <span class="nv">app</span><span class="o">=</span>nvidia-dra-driver-kubelet-plugin
-<span class="gp">$ </span>oc delete pod -n nvidia-gpu-operator -l <span class="nv">app</span><span class="o">=</span>nvidia-dcgm-exporter-dra
-<span class="gp">$ </span>oc <span class="nb">exec</span> -n nvidia-gpu-operator &lt;driver-pod&gt; -c nvidia-driver-ctr -- nvidia-smi -mig <span class="m">1</span>
+<p>Request MIG mode:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc <span class="nb">exec</span> -n nvidia-gpu-operator &lt;driver-pod&gt; -c nvidia-driver-ctr -- nvidia-smi -mig <span class="m">1</span>
 </pre></div>
 </div>
-<p>After the node returns <code class="docutils literal notranslate"><span class="pre">Ready</span></code>, confirm that the mode is current, then restart the plugin:</p>
+<p>Repeat the query to check the current and pending modes.
+If the current mode is still <code class="docutils literal notranslate"><span class="pre">Disabled</span></code>, reboot the GPU worker node by following <a class="reference external" href="https://docs.redhat.com/en/documentation/openshift_container_platform/4.22/html/nodes/working-with-nodes">Rebooting a node gracefully</a> in the Red Hat OpenShift documentation.
+The pending mode becomes current when the GPU initializes during boot.</p>
+<p>After the node returns <code class="docutils literal notranslate"><span class="pre">Ready</span></code>, identify its driver pod again and confirm that the current mode is <code class="docutils literal notranslate"><span class="pre">Enabled</span></code>:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc <span class="nb">exec</span> -n nvidia-gpu-operator &lt;driver-pod&gt; -c nvidia-driver-ctr -- nvidia-smi --query-gpu<span class="o">=</span>mig.mode.current,mig.mode.pending --format<span class="o">=</span>csv
 </pre></div>
 </div>
@@ -528,15 +529,19 @@ Hopper and later architectures, such as the H100 and B200, enable MIG mode on de
 <span class="go">Enabled, Enabled</span>
 </pre></div>
 </div>
-<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc delete pod -n nvidia-gpu-operator -l <span class="nv">app</span><span class="o">=</span>nvidia-dra-driver-kubelet-plugin
+<p>If the DRA kubelet plugin started before MIG mode became current, delete its pod on the affected node so that it discovers the MIG partitions:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc delete pod -n nvidia-gpu-operator &lt;plugin-pod&gt;
 </pre></div>
 </div>
-</div>
+</li>
+</ol>
 </section>
 <section id="verify-the-installation">
 <h2>Verify the installation<a class="headerlink" href="#verify-the-installation" title="Permalink to this headline">#</a></h2>
 <ol class="arabic">
-<li><p>Confirm that all managed pods are running:</p>
+<li><p>Confirm that the GPU Operator, GPU driver, and DRA driver pods are running:</p>
+<p>On NVIDIA Ampere GPUs with MIG mode enabled, the DRA validator and DCGM exporter pods remain <code class="docutils literal notranslate"><span class="pre">Pending</span></code>.
+Refer to <a class="reference internal" href="#troubleshooting">Troubleshooting</a> for details.</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc get pods -n nvidia-gpu-operator
 </pre></div>
 </div>
@@ -588,7 +593,7 @@ Hopper and later architectures, such as the H100 and B200, enable MIG mode on de
 </div>
 <p>This output shows the complete MIG partition geometry of the GPU.
 If the count is zero, the DRA kubelet plugin started before the MIG mode was current, which occurs on Ampere GPUs.
-Restart the plugin as described in the note in <a class="reference internal" href="#enable-dynamicmig">Enable DynamicMIG</a>.</p>
+Restart the DRA kubelet plugin as described in the NVIDIA Ampere GPU step in <a class="reference internal" href="#enable-dynamicmig">Enable DynamicMIG</a>.</p>
 </li>
 </ol>
 </section>
@@ -597,7 +602,12 @@ Restart the plugin as described in the note in <a class="reference internal" hre
 <section id="request-any-mig-device">
 <h3>Request any MIG device<a class="headerlink" href="#request-any-mig-device" title="Permalink to this headline">#</a></h3>
 <ol class="arabic">
-<li><p>Create a project and a <code class="docutils literal notranslate"><span class="pre">ResourceClaimTemplate</span></code> object that uses the <code class="docutils literal notranslate"><span class="pre">mig.nvidia.com</span></code> device class, then a pod that references it:</p>
+<li><p>Create a project for the example workloads:</p>
+<div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc new-project mig-example
+</pre></div>
+</div>
+</li>
+<li><p>Create a <code class="docutils literal notranslate"><span class="pre">ResourceClaimTemplate</span></code> object that uses the <code class="docutils literal notranslate"><span class="pre">mig.nvidia.com</span></code> device class, then a pod that references it:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>cat &lt;&lt;EOF <span class="p">|</span> oc create -f -
 <span class="go">apiVersion: resource.k8s.io/v1</span>
 <span class="go">kind: ResourceClaimTemplate</span>
@@ -660,7 +670,8 @@ The <code class="docutils literal notranslate"><span class="pre">nvidia-smi</spa
 <section id="select-a-mig-profile-with-a-cel-selector">
 <h3>Select a MIG profile with a CEL selector<a class="headerlink" href="#select-a-mig-profile-with-a-cel-selector" title="Permalink to this headline">#</a></h3>
 <ol class="arabic">
-<li><p>Add a selector to the request:</p>
+<li><p>Create a new <code class="docutils literal notranslate"><span class="pre">ResourceClaimTemplate</span></code> named <code class="docutils literal notranslate"><span class="pre">mig-profile</span></code> in the <code class="docutils literal notranslate"><span class="pre">mig-example</span></code> project.
+Use the template from <a class="reference internal" href="#request-any-mig-device">Request any MIG device</a>, replacing its <code class="docutils literal notranslate"><span class="pre">spec</span></code> with the following configuration:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">spec</span><span class="p">:</span><span class="w"></span>
 <span class="w">  </span><span class="nt">spec</span><span class="p">:</span><span class="w"></span>
 <span class="w">    </span><span class="nt">devices</span><span class="p">:</span><span class="w"></span>
@@ -674,7 +685,9 @@ The <code class="docutils literal notranslate"><span class="pre">nvidia-smi</spa
 </pre></div>
 </div>
 </li>
-<li><p>Create a pod that references the template, then verify the allocated profile:</p>
+<li><p>Apply the template.
+Create a pod named <code class="docutils literal notranslate"><span class="pre">mig-profile-pod</span></code> using the earlier pod example, with <code class="docutils literal notranslate"><span class="pre">resourceClaimTemplateName:</span> <span class="pre">mig-profile</span></code>.
+After the pod starts, verify the allocated profile:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc <span class="nb">exec</span> -n mig-example mig-profile-pod -- nvidia-smi -L
 </pre></div>
 </div>
@@ -689,7 +702,9 @@ The <code class="docutils literal notranslate"><span class="pre">nvidia-smi</spa
 <section id="request-multiple-mig-devices-from-the-same-gpu">
 <h3>Request multiple MIG devices from the same GPU<a class="headerlink" href="#request-multiple-mig-devices-from-the-same-gpu" title="Permalink to this headline">#</a></h3>
 <ol class="arabic">
-<li><p>Combine two requests with a <code class="docutils literal notranslate"><span class="pre">matchAttribute</span></code> constraint on the parent GPU UUID:</p>
+<li><p>Create a new <code class="docutils literal notranslate"><span class="pre">ResourceClaimTemplate</span></code> named <code class="docutils literal notranslate"><span class="pre">multi-mig</span></code> in the <code class="docutils literal notranslate"><span class="pre">mig-example</span></code> project.
+Use the template from <a class="reference internal" href="#request-any-mig-device">Request any MIG device</a>, replacing its <code class="docutils literal notranslate"><span class="pre">spec</span></code> with the following configuration.
+The <code class="docutils literal notranslate"><span class="pre">matchAttribute</span></code> constraint requires both devices to come from the same physical GPU:</p>
 <div class="highlight-yaml notranslate"><div class="highlight"><pre><span></span><span class="nt">spec</span><span class="p">:</span><span class="w"></span>
 <span class="w">  </span><span class="nt">spec</span><span class="p">:</span><span class="w"></span>
 <span class="w">    </span><span class="nt">devices</span><span class="p">:</span><span class="w"></span>
@@ -712,7 +727,9 @@ The <code class="docutils literal notranslate"><span class="pre">nvidia-smi</spa
 </pre></div>
 </div>
 </li>
-<li><p>Create a pod that references the template, then verify the devices:</p>
+<li><p>Apply the template.
+Create a pod named <code class="docutils literal notranslate"><span class="pre">multi-mig-pod</span></code> using the earlier pod example, with <code class="docutils literal notranslate"><span class="pre">resourceClaimTemplateName:</span> <span class="pre">multi-mig</span></code>.
+After the pod starts, verify that it received both MIG devices:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc <span class="nb">exec</span> -n mig-example multi-mig-pod -- nvidia-smi -L
 </pre></div>
 </div>
@@ -749,7 +766,7 @@ Each pod sees only its own memory and SM budget:</p>
 </section>
 <section id="teardown">
 <h2>Teardown<a class="headerlink" href="#teardown" title="Permalink to this headline">#</a></h2>
-<p>Delete the workload pods and their resource claims, or delete the whole project.
+<p>Delete the <code class="docutils literal notranslate"><span class="pre">mig-example</span></code> project to remove the example workload pods and their resource claims.
 The DRA driver automatically destroys the partitions it created:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>oc delete project mig-example
 <span class="gp">$ </span>oc <span class="nb">exec</span> -n nvidia-gpu-operator &lt;driver-pod&gt; -c nvidia-driver-ctr -- nvidia-smi <span class="p">|</span> sed -n <span class="s1">&#39;/MIG devices/,$p&#39;</span> <span class="p">|</span> sed -n <span class="s1">&#39;5,7p&#39;</span>
@@ -772,10 +789,10 @@ Manual partition changes conflict with the driver’s partition state and cause 
 <li><p><strong>No MIG partitions in the resource slices</strong>: the DRA kubelet plugin discovered the GPU before the MIG mode was current.
 Check <code class="docutils literal notranslate"><span class="pre">oc</span> <span class="pre">logs</span> <span class="pre">&lt;plugin-pod&gt;</span> <span class="pre">-c</span> <span class="pre">gpus</span> <span class="pre">|</span> <span class="pre">grep</span> <span class="pre">-i</span> <span class="pre">&quot;MIG</span> <span class="pre">mode&quot;</span></code>, then delete the plugin pod after the mode is current.</p></li>
 <li><p><strong>Driver pod crash-loops with the ``unzboot`` copy error</strong>: the driver image is not compatible with the node OS.
-Refer to <a class="reference internal" href="known-issues.html#openshift-known-issues-ocp5-default-driver"><span class="std std-ref">Default driver container fails on newly installed OpenShift Container Platform 5.0 clusters</span></a> for the affected versions and the workaround.</p></li>
+Refer to <a class="reference internal" href="known-issues.html#openshift-known-issues-ocp5-default-driver"><span class="std std-ref">Driver Pods Fail on RHCOS 10 Nodes</span></a> for the affected versions and the workaround.</p></li>
 <li><p><strong>All operator pods Pending after a driver change or node reboot</strong>: the driver upgrade policy drains and cordons the node.
 Check <code class="docutils literal notranslate"><span class="pre">oc</span> <span class="pre">get</span> <span class="pre">nodes</span></code> for <code class="docutils literal notranslate"><span class="pre">SchedulingDisabled</span></code> and run <code class="docutils literal notranslate"><span class="pre">oc</span> <span class="pre">adm</span> <span class="pre">uncordon</span> <span class="pre">&lt;node&gt;</span></code>.</p></li>
-<li><p><strong>DRA validator and DCGM exporter pods stay Pending</strong>: with DynamicMIG enabled and MIG mode current, these pods request full GPUs and cannot be scheduled.
+<li><p><strong>DRA validator and DCGM exporter pods stay Pending</strong>: on NVIDIA Ampere GPUs with DynamicMIG enabled and MIG mode current, these pods request full GPUs and cannot be scheduled.
 The DynamicMIG workload path is not affected.</p></li>
 <li><p><strong>GPUCluster not ready with no operand pods</strong>: the <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> controller assigns the <code class="docutils literal notranslate"><span class="pre">nvidia.com/gpu.deploy.*</span></code> placement labels.
 With only an <code class="docutils literal notranslate"><span class="pre">NVIDIADriver</span></code> resource, nothing deploys.
