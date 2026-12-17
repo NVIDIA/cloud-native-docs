@@ -143,6 +143,40 @@ Known Issues
 * On systems with NVLink 5 or later, GPU driver pods can prevent containerized DOCA-OFED updates from completing.
   Refer to the :ref:`v26.7.2-known-issues` for details and the workaround.
 
+* On systems with NVLink 5 or later, DCGM can prevent containerized DOCA-OFED updates from completing.
+  NVIDIA Container Toolkit v1.20.2 adds the ``libnvsdm.so.1``, ``libibumad.so.3``, and ``libibmad.so.5`` libraries to GPU management containers.
+  The DCGM host engine, ``nv-hostengine``, uses these libraries and holds a reference to the ``ib_umad`` kernel module.
+  The DOCA-OFED driver pod repeatedly fails the preflight check and reports ``userspace reference(s) blocking MOFED module unload``.
+  The ``network.nvidia.com/operator.mofed.wait`` workaround for GPU driver pods does not resolve this issue.
+
+  To work around this issue, perform the following steps on one affected node at a time:
+
+  #. Stop DCGM and DCGM Exporter on the node:
+
+     .. code-block:: console
+
+        $ kubectl label node <node-name> --overwrite \
+            nvidia.com/gpu.deploy.dcgm=false \
+            nvidia.com/gpu.deploy.dcgm-exporter=false
+
+  #. On the node, wait for the reference count of the ``ib_umad`` kernel module to reach ``0``:
+
+     .. code-block:: console
+
+        $ cat /sys/module/ib_umad/refcnt
+
+  #. Wait for the DOCA-OFED driver pod and the GPU driver pod on the node to become ready.
+
+  #. Start DCGM and DCGM Exporter on the node:
+
+     .. code-block:: console
+
+        $ kubectl label node <node-name> --overwrite \
+            nvidia.com/gpu.deploy.dcgm=true \
+            nvidia.com/gpu.deploy.dcgm-exporter=true
+
+  GPU metrics for the node are unavailable while DCGM and DCGM Exporter are stopped.
+
 * On NVIDIA B200 systems running OpenShift with standalone DCGM 4.7.0, DCGM Exporter 4.9.0 can enter ``CrashLoopBackOff`` when a custom metrics CSV includes ``DCGM_FI_PROF_NVLINK_TX_BYTES``.
   The exporter fails to initialize the NVLink collector and reports ``This request is serviced by a module of DCGM that is not currently loaded``.
   GPU metrics are unavailable while the exporter repeatedly restarts.
@@ -182,6 +216,7 @@ Post-Release Documentation Updates
   The vGPU Manager build examples previously set ``OS_TAG`` to ``rhel9.6`` for OpenShift 4.19 through 4.21 and ``rhel9.8`` for OpenShift 4.22.
   The build instructions now use ``OS_TAG=rhel9`` for all four releases.
   Refer to :external+ocp:doc:`steps-overview`, :external+ocp:doc:`nvaie-with-ocp`, and :external+ocp:doc:`openshift-virtualization`.
+* Added the known issue for DCGM and containerized DOCA-OFED updates to the :ref:`v26.7.3-known-issues`.
 
 ----
 
