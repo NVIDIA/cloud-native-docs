@@ -77,7 +77,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="None"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 17, 2026"/>
   
     
     <script src="_static/searchtools.js"></script>
@@ -481,8 +481,8 @@ However, some features of the DRA Driver have alpha support status.</p>
 </colgroup>
 <thead>
 <tr class="row-odd"><th class="head"><p>Capability</p></th>
-<th class="head"><p>DRA with <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code></p></th>
-<th class="head"><p>Device Plugin with <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code></p></th>
+<th class="head"><p>DRA with a <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource</p></th>
+<th class="head"><p>Device Plugin with a <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> resource</p></th>
 </tr>
 </thead>
 <tbody>
@@ -500,7 +500,7 @@ Alpha <code class="docutils literal notranslate"><span class="pre">DynamicMIG</s
 MIG Manager configures MIG geometry before allocation.</p></td>
 </tr>
 <tr class="row-even"><td><p>GPU Sharing</p></td>
-<td><p>Alpha <code class="docutils literal notranslate"><span class="pre">ConsumableShares</span></code> feature gate implements Kubernetes consumable capacity for scheduler-accounted sharing among independent <code class="docutils literal notranslate"><span class="pre">ResourceClaim</span></code> objects for full GPUs and MIG devices.
+<td><p>Alpha <code class="docutils literal notranslate"><span class="pre">ConsumableShares</span></code> feature gate implements Kubernetes consumable capacity for scheduler-accounted sharing among independent resource claims for full GPUs and MIG devices.
 The driver also supports time-slicing through a shared DRA claim.
 Custom time-slice intervals require the Alpha <code class="docutils literal notranslate"><span class="pre">TimeSlicingSettings</span></code> feature gate.
 MPS requires the Alpha <code class="docutils literal notranslate"><span class="pre">MPSSupport</span></code> gate.</p></td>
@@ -520,7 +520,7 @@ gRPC health probes report kubelet plugin availability only.</p></td>
 <td><p>Supports multiple device injection strategies.</p></td>
 </tr>
 <tr class="row-even"><td><p>Components Managed by the Operator</p></td>
-<td><p>With <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code>, the Operator manages:</p>
+<td><p>With a <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource, the Operator manages:</p>
 <ul class="simple">
 <li><p>DRA Driver kubelet plugin</p></li>
 <li><p>ComputeDomain controller and kubelet plugin, when enabled</p></li>
@@ -529,7 +529,7 @@ gRPC health probes report kubelet plugin availability only.</p></td>
 <li><p>Standalone NVIDIA Data Center GPU Manager (DCGM), when enabled</p></li>
 </ul>
 </td>
-<td><p>With <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code>, the Operator manages:</p>
+<td><p>With a <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> resource, the Operator manages:</p>
 <ul class="simple">
 <li><p>NVIDIA Container Toolkit</p></li>
 <li><p>GPU Feature Discovery</p></li>
@@ -542,7 +542,7 @@ gRPC health probes report kubelet plugin availability only.</p></td>
 </td>
 </tr>
 <tr class="row-odd"><td><p>Kubernetes Scheduling</p></td>
-<td><p>Allocation through a <code class="docutils literal notranslate"><span class="pre">ResourceClaim</span></code>, which can be referenced by multiple containers or Pods.</p></td>
+<td><p>Allocation through a resource claim, which can be referenced by multiple containers or pods.</p></td>
 <td><p>Allocation through the resource limits specified for the container.</p></td>
 </tr>
 </tbody>
@@ -603,7 +603,7 @@ for the authoritative support status, maturity, and default values.</p>
 The gRPC health probe reports kubelet plugin availability, and DCGM provides telemetry.
 Neither provides DRA allocation health status.</p></li>
 <li><p>Consumable capacity is available through the alpha <code class="docutils literal notranslate"><span class="pre">ConsumableShares</span></code> feature gate, which is disabled by default.
-When enabled, the feature provides scheduler-accounted capacity sharing among independent <code class="docutils literal notranslate"><span class="pre">ResourceClaim</span></code> objects for full GPUs and MIG devices.
+When enabled, the feature provides scheduler-accounted capacity sharing among independent resource claims for full GPUs and MIG devices.
 Kubernetes v1.34 and v1.35 require enabling the <code class="docutils literal notranslate"><span class="pre">DRAConsumableCapacity</span></code> feature gate.
 Kubernetes v1.36 and later enable the feature by default.
 You must also set the <code class="docutils literal notranslate"><span class="pre">CONSUMABLE_SHARES</span></code> environment variable for the DRA Driver kubelet plugin to <code class="docutils literal notranslate"><span class="pre">memory</span></code>, <code class="docutils literal notranslate"><span class="pre">unlimited</span></code>, or a positive integer.
@@ -614,7 +614,7 @@ MPS cannot be used when consumable capacity is configured through <code class="d
 <code class="docutils literal notranslate"><span class="pre">PassthroughSupport</span></code> conflicts with <code class="docutils literal notranslate"><span class="pre">NVMLDeviceHealthCheck</span></code>, and <code class="docutils literal notranslate"><span class="pre">DeviceMetadata</span></code> requires <code class="docutils literal notranslate"><span class="pre">PassthroughSupport</span></code>.</p></li>
 <li><p>Kubernetes does not support preemption for DRA resources.
 Injecting DRA-allocated devices requires a preconfigured CDI-compatible container runtime.
-The managed <code class="docutils literal notranslate"><span class="pre">gpu.nvidia.com</span></code> <code class="docutils literal notranslate"><span class="pre">DeviceClass</span></code> does not set <code class="docutils literal notranslate"><span class="pre">spec.extendedResourceName</span></code> to <code class="docutils literal notranslate"><span class="pre">nvidia.com/gpu</span></code>.</p></li>
+The managed <code class="docutils literal notranslate"><span class="pre">gpu.nvidia.com</span></code> device class does not set <code class="docutils literal notranslate"><span class="pre">spec.extendedResourceName</span></code> to <code class="docutils literal notranslate"><span class="pre">nvidia.com/gpu</span></code>.</p></li>
 <li><p>On NVIDIA Ampere GPUs, such as A100 and A30, with MIG mode enabled and the <code class="docutils literal notranslate"><span class="pre">DynamicMIG</span></code> feature gate enabled, the DRA validator and DCGM Exporter pods remain pending.
 Ampere GPUs cannot change MIG mode without a GPU reset, so the DRA driver does not publish the full GPU that these pods request.
 Refer to <a class="reference external" href="https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/issues/1580">Issue #1580</a>.</p></li>
@@ -625,17 +625,19 @@ Refer to <a class="reference external" href="https://github.com/kubernetes-sigs/
 <h2>Installation Limitations<a class="headerlink" href="#installation-limitations" title="Permalink to this headline">#</a></h2>
 <ul class="simple">
 <li><p>Use this workflow for a new installation.
-An in-place migration from a standalone DRA Driver Helm release or from <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> to <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> is not supported.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> does not expose the controller affinity, priority class, toleration,
+An in-place migration from a standalone DRA Driver Helm release or from a <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> resource to a <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource is not supported.</p></li>
+<li><p>The <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource does not expose the controller affinity, priority class, toleration,
 and kubelet-plugin node selector overrides that were used by the previous standalone DRA Driver procedure for Google Kubernetes Engine (GKE).
 This page does not provide a managed DRA installation procedure for GKE.</p></li>
 </ul>
 </section>
+<section id="install">
+<span id="dra-driver-install"></span><h2>Install<a class="headerlink" href="#install" title="Permalink to this headline">#</a></h2>
 <section id="prerequisites">
-<h2>Prerequisites<a class="headerlink" href="#prerequisites" title="Permalink to this headline">#</a></h2>
+<h3>Prerequisites<a class="headerlink" href="#prerequisites" title="Permalink to this headline">#</a></h3>
 <p>In addition to ensuring that your GPUs and cluster align with the <a class="reference internal" href="platform-support.html#operator-platform-support"><span class="std std-ref">GPU Operator support matrix</span></a>, verify the following prerequisites:</p>
 <ul>
-<li><p>Kubernetes v1.34.2 or later with a <code class="docutils literal notranslate"><span class="pre">resource.k8s.io</span></code> <code class="docutils literal notranslate"><span class="pre">DeviceClass</span></code> API available.</p></li>
+<li><p>Kubernetes v1.34.2 or later with the <code class="docutils literal notranslate"><span class="pre">DeviceClass</span></code> resource available in the <code class="docutils literal notranslate"><span class="pre">resource.k8s.io</span></code> API group.</p></li>
 <li><p>NVIDIA GPU driver version 580 or later.
 The Operator can install the driver or you can use a pre-installed driver.</p></li>
 <li><p>A container runtime that supports CDI and is configured to use CDI for injecting DRA-allocated devices.</p></li>
@@ -643,7 +645,7 @@ The Operator can install the driver or you can use a pre-installed driver.</p></
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>kubectl get clusterpolicy
 </pre></div>
 </div>
-<p>If a <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> exists, use a new cluster for the <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> workflow.</p>
+<p>If a <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> resource exists, use a new cluster for the DRA workflow.</p>
 </li>
 </ul>
 <div class="admonition note">
@@ -651,8 +653,8 @@ The Operator can install the driver or you can use a pre-installed driver.</p></
 <p>To use an extended-resource request with the DRA Driver, enable the
 <a class="reference external" href="https://kubernetes.io/docs/concepts/scheduling-eviction/dynamic-resource-allocation/#extended-resource">DRAExtendedResource</a> feature gate.
 This feature gate is enabled by default in Kubernetes v1.36.0 and later.
-Request <code class="docutils literal notranslate"><span class="pre">deviceclass.resource.kubernetes.io/gpu.nvidia.com</span></code> to use the managed <code class="docutils literal notranslate"><span class="pre">gpu.nvidia.com</span></code> <code class="docutils literal notranslate"><span class="pre">DeviceClass</span></code>.
-The legacy name <code class="docutils literal notranslate"><span class="pre">nvidia.com/gpu</span></code> requires a separate <code class="docutils literal notranslate"><span class="pre">DeviceClass</span></code> that sets <code class="docutils literal notranslate"><span class="pre">spec.extendedResourceName</span></code> to that value.</p>
+Request <code class="docutils literal notranslate"><span class="pre">deviceclass.resource.kubernetes.io/gpu.nvidia.com</span></code> to use the managed <code class="docutils literal notranslate"><span class="pre">gpu.nvidia.com</span></code> device class.
+The legacy name <code class="docutils literal notranslate"><span class="pre">nvidia.com/gpu</span></code> requires a separate device class that sets <code class="docutils literal notranslate"><span class="pre">spec.extendedResourceName</span></code> to that value.</p>
 </div>
 <p id="computedomain-prereqs">For ComputeDomain support, verify the following additional prerequisites:</p>
 <ul>
@@ -672,8 +674,8 @@ Refer to the <a class="reference external" href="https://docs.nvidia.com/multi-n
 </li>
 </ul>
 </section>
-<section id="install">
-<span id="dra-driver-install"></span><h2>Install<a class="headerlink" href="#install" title="Permalink to this headline">#</a></h2>
+<section id="procedure">
+<h3>Procedure<a class="headerlink" href="#procedure" title="Permalink to this headline">#</a></h3>
 <p>The following procedures install the GPU Operator with the DRA Driver.
 The GPU Operator runs the DRA Driver in the GPU Operator namespace.
 The Helm chart creates the cluster-scoped <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource that the Operator uses to manage DRA components.
@@ -683,7 +685,7 @@ Use an <code class="docutils literal notranslate"><span class="pre">NVIDIADriver
 <p>The Helm commands set the following values:</p>
 <ul class="simple">
 <li><p><code class="docutils literal notranslate"><span class="pre">gpuCluster.deployCR=true</span></code> enables the GPU Operator to install and manage the DRA Driver.</p></li>
-<li><p><code class="docutils literal notranslate"><span class="pre">clusterPolicy.deployCR=false</span></code> prevents creation of the ClusterPolicy resource.
+<li><p><code class="docutils literal notranslate"><span class="pre">clusterPolicy.deployCR=false</span></code> prevents creation of the <code class="docutils literal notranslate"><span class="pre">ClusterPolicy</span></code> resource.
 The chart fails if you set both <code class="docutils literal notranslate"><span class="pre">gpuCluster.deployCR</span></code> and <code class="docutils literal notranslate"><span class="pre">clusterPolicy.deployCR</span></code> to <code class="docutils literal notranslate"><span class="pre">true</span></code>.</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">driver.nvidiaDriverCRD.enabled=true</span></code> enables the GPU Operator to install the NVIDIA GPU driver through an <code class="docutils literal notranslate"><span class="pre">NVIDIADriver</span></code> resource.
 This value controls the NVIDIA GPU driver, not the DRA Driver.
@@ -736,6 +738,7 @@ To install GPU allocation without ComputeDomain support, add the following optio
 </pre></div>
 </div>
 <p>Do not install a separate <code class="docutils literal notranslate"><span class="pre">dra-driver-nvidia-gpu</span></code> Helm release for this managed workflow.</p>
+</section>
 </section>
 <section id="configure-dra-components">
 <h2>Configure DRA Components<a class="headerlink" href="#configure-dra-components" title="Permalink to this headline">#</a></h2>
@@ -845,12 +848,12 @@ An <code class="docutils literal notranslate"><span class="pre">OperandNotReady<
 <li><p><code class="docutils literal notranslate"><span class="pre">nvidia-dcgm-exporter-dra</span></code> when DCGM Exporter is enabled</p></li>
 <li><p><code class="docutils literal notranslate"><span class="pre">nvidia-dcgm-dra</span></code> when standalone DCGM is enabled</p></li>
 </ul>
-<p>The DRA Driver kubelet-plugin DaemonSet runs a GPU container and,
+<p>The DRA Driver kubelet-plugin daemon set runs a GPU container and,
 when ComputeDomain support is enabled, a ComputeDomain container.
 The DRA validator and enabled telemetry components run one pod on each GPU node.
-The validator allocates a GPU through a <code class="docutils literal notranslate"><span class="pre">ResourceClaim</span></code> and verifies that the device is usable.</p>
+The validator allocates a GPU through a resource claim and verifies that the device is usable.</p>
 </li>
-<li><p>Verify that the DeviceClasses are available:</p>
+<li><p>Verify that the device classes are available:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span>kubectl get deviceclass
 </pre></div>
 </div>
@@ -863,8 +866,8 @@ The validator allocates a GPU through a <code class="docutils literal notranslat
 <span class="go">vfio.gpu.nvidia.com                         2m</span>
 </pre></div>
 </div>
-<p>The ComputeDomain DeviceClasses are present only when ComputeDomain support is enabled.
-The <code class="docutils literal notranslate"><span class="pre">vfio.gpu.nvidia.com</span></code> DeviceClass requires the alpha <code class="docutils literal notranslate"><span class="pre">PassthroughSupport</span></code> feature gate to use VFIO passthrough.
+<p>The ComputeDomain device classes are present only when ComputeDomain support is enabled.
+The <code class="docutils literal notranslate"><span class="pre">vfio.gpu.nvidia.com</span></code> device class requires the alpha <code class="docutils literal notranslate"><span class="pre">PassthroughSupport</span></code> feature gate to use VFIO passthrough.
 This feature gate is disabled by default.</p>
 </li>
 </ol>
@@ -884,11 +887,11 @@ in the DRA Driver documentation for information about the following workload-rel
 </section>
 <section id="telemetry">
 <h2>Telemetry<a class="headerlink" href="#telemetry" title="Permalink to this headline">#</a></h2>
-<p>DCGM Exporter is enabled by default with <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> and uses its embedded host engine.
+<p>DCGM Exporter is enabled by default with a <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource and uses its embedded host engine.
 Standalone DCGM is disabled by default.
 Set <code class="docutils literal notranslate"><span class="pre">dcgm.enabled=true</span></code> to deploy the standalone <code class="docutils literal notranslate"><span class="pre">nvidia-dcgm-dra</span></code> host engine instead.</p>
 <p>When either <code class="docutils literal notranslate"><span class="pre">dcgmExporter.enablePodLabels</span></code> or <code class="docutils literal notranslate"><span class="pre">dcgmExporter.enablePodUID</span></code> is enabled,
-the Operator enables DRA <code class="docutils literal notranslate"><span class="pre">ResourceSlice</span></code> attribution in DCGM Exporter and grants the exporter read access to <code class="docutils literal notranslate"><span class="pre">ResourceSlice</span></code> objects.
+the Operator enables DRA resource slice attribution in DCGM Exporter and grants the exporter read access to <code class="docutils literal notranslate"><span class="pre">ResourceSlice</span></code> objects.
 This enables pod metadata enrichment for GPUs allocated through DRA.</p>
 </section>
 <section id="upgrade">
@@ -897,19 +900,19 @@ This enables pod metadata enrichment for GPUs allocated through DRA.</p>
 When you upgrade the GPU Operator, preserve <code class="docutils literal notranslate"><span class="pre">clusterPolicy.deployCR=false</span></code> and <code class="docutils literal notranslate"><span class="pre">gpuCluster.deployCR=true</span></code> in your values.
 You can select a different DRA Driver version by setting <code class="docutils literal notranslate"><span class="pre">draDriver.version</span></code>.
 Refer to <a class="reference internal" href="upgrade.html#upgrading-the-nvidia-gpu-operator"><span class="std std-ref">Upgrading the NVIDIA GPU Operator</span></a> for the Operator upgrade procedure and required CRD updates.</p>
-<p>During an Operator-managed NVIDIA GPU driver upgrade, pods with allocated <code class="docutils literal notranslate"><span class="pre">gpu.nvidia.com</span></code> ResourceClaims are treated as GPU workloads.
+<p>During an Operator-managed NVIDIA GPU driver upgrade, pods with allocated <code class="docutils literal notranslate"><span class="pre">gpu.nvidia.com</span></code> resource claims are treated as GPU workloads.
 The driver upgrade policy applies to those pods, and the DRA Driver kubelet plugin remains available while claims are unprepared.
 You do not need to configure a separate node label for DRA workload eviction.</p>
-<p>This procedure does not migrate a standalone DRA Driver Helm release to <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code>.
+<p>This procedure does not migrate a standalone DRA Driver Helm release to a <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource.
 For a standalone installation, refer to the <a class="reference external" href="https://dra-driver-nvidia-gpu.sigs.k8s.io/docs/upgrade/">upstream DRA Driver upgrade guide</a>
 or select the GPU Operator documentation version that matches the installed release.</p>
 </section>
 <section id="uninstall">
 <span id="dra-driver-uninstall"></span><h2>Uninstall<a class="headerlink" href="#uninstall" title="Permalink to this headline">#</a></h2>
-<p>Before uninstalling the GPU Operator, delete user workloads and user-created ResourceClaims for GPUs
+<p>Before uninstalling the GPU Operator, delete user workloads and user-created resource claims for GPUs
 and verify that the workload pods terminate and the claims are unprepared.
 Afterward, uninstall the GPU Operator by using Helm.</p>
-<p>The chart includes a <code class="docutils literal notranslate"><span class="pre">pre-delete</span></code> hook that deletes <code class="docutils literal notranslate"><span class="pre">gpu-cluster</span></code> and waits for the GPUCluster finalizer to perform ordered teardown.</p>
+<p>The chart includes a <code class="docutils literal notranslate"><span class="pre">pre-delete</span></code> hook that deletes <code class="docutils literal notranslate"><span class="pre">gpu-cluster</span></code> and waits for the <code class="docutils literal notranslate"><span class="pre">GPUCluster</span></code> resource finalizer to perform ordered teardown.</p>
 <div class="admonition tip">
 <p class="admonition-title">Tip</p>
 <p>The uninstall command output can report that the <code class="docutils literal notranslate"><span class="pre">gpu-cluster</span></code> resource was kept.</p>
@@ -921,7 +924,7 @@ Afterward, uninstall the GPU Operator by using Helm.</p>
 </pre></div>
 </div>
 </div>
-<p>The finalizer removes Operator-managed DaemonSets that consume ResourceClaims before the DRA Driver kubelet plugin is removed.
+<p>The finalizer removes Operator-managed daemon sets that consume resource claims before the DRA Driver kubelet plugin is removed.
 Do not use <code class="docutils literal notranslate"><span class="pre">helm</span> <span class="pre">uninstall</span> <span class="pre">--no-hooks</span></code> while <code class="docutils literal notranslate"><span class="pre">gpu-cluster</span></code> exists because Helm can remove the Operator before this teardown completes.</p>
 <p>Refer to <a class="reference internal" href="uninstall.html"><span class="doc">Uninstalling the GPU Operator</span></a> for the complete uninstall procedure and CRD cleanup information.</p>
 </section>
@@ -936,7 +939,7 @@ The following resources are left in the cluster with no controller to reconcile 
 <li><p>The <code class="docutils literal notranslate"><span class="pre">gpu-cluster</span></code> resource, which cannot be deleted because the
 <code class="docutils literal notranslate"><span class="pre">gpucluster.nvidia.com/dra-resourceclaim</span></code> finalizer requires the Operator.</p></li>
 <li><p>The DRA Driver kubelet plugin, DRA validator, and DCGM Exporter pods.</p></li>
-<li><p>Operator-managed ResourceClaims for the preceding pods.</p></li>
+<li><p>Operator-managed resource claims for the preceding pods.</p></li>
 </ul>
 <p>To recover, remove the finalizer from <code class="docutils literal notranslate"><span class="pre">gpu-cluster</span></code>, then force-delete the remaining managed components:</p>
 <ol class="arabic">
@@ -946,7 +949,7 @@ The following resources are left in the cluster with no controller to reconcile 
 </pre></div>
 </div>
 </li>
-<li><p>Remove finalizers from the orphaned ResourceClaims in the GPU Operator namespace:</p>
+<li><p>Remove finalizers from the orphaned resource claims in the GPU Operator namespace:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span><span class="k">for</span> rc <span class="k">in</span> <span class="k">$(</span>kubectl get resourceclaim -n gpu-operator -o name<span class="k">)</span><span class="p">;</span> <span class="k">do</span>
 <span class="go">    kubectl patch $rc -n gpu-operator --type=json \</span>
 <span class="go">        -p=&#39;[{&quot;op&quot;:&quot;remove&quot;,&quot;path&quot;:&quot;/metadata/finalizers&quot;}]&#39;</span>
@@ -968,9 +971,9 @@ The following resources are left in the cluster with no controller to reconcile 
 <p>To avoid this recovery path, run <code class="docutils literal notranslate"><span class="pre">helm</span> <span class="pre">uninstall</span></code> without <code class="docutils literal notranslate"><span class="pre">--no-hooks</span></code> so that the
 <code class="docutils literal notranslate"><span class="pre">pre-delete</span></code> hook can complete ordered teardown.</p>
 </section>
-<section id="clean-up-resourceclaims-stuck-in-deleted-allocated-reserved">
-<h3>Clean Up ResourceClaims Stuck in <code class="docutils literal notranslate"><span class="pre">deleted,allocated,reserved</span></code><a class="headerlink" href="#clean-up-resourceclaims-stuck-in-deleted-allocated-reserved" title="Permalink to this headline">#</a></h3>
-<p>ResourceClaims in the <code class="docutils literal notranslate"><span class="pre">deleted,allocated,reserved</span></code> state indicate that the API server
+<section id="clean-up-resource-claims-stuck-in-deleted-allocated-reserved">
+<h3>Clean Up Resource Claims Stuck in <code class="docutils literal notranslate"><span class="pre">deleted,allocated,reserved</span></code><a class="headerlink" href="#clean-up-resource-claims-stuck-in-deleted-allocated-reserved" title="Permalink to this headline">#</a></h3>
+<p>resource claims in the <code class="docutils literal notranslate"><span class="pre">deleted,allocated,reserved</span></code> state indicate that the API server
 accepted a delete request, but the DRA Driver kubelet plugin has not completed the
 device _unprepare_ step for the claim.
 This state can persist if the DRA Driver kubelet plugin was removed or restarted
@@ -979,10 +982,10 @@ before it could unprepare the allocated devices.</p>
 <ul>
 <li><p>If the DRA Driver kubelet plugin can be restarted, ensure that the
 <code class="docutils literal notranslate"><span class="pre">nvidia-dra-driver-kubelet-plugin</span></code> pod is running.
-The plugin completes the unprepare step and the ResourceClaims are removed.</p></li>
+The plugin completes the unprepare step and the resource claims are removed.</p></li>
 <li><p>If the DRA Driver kubelet plugin cannot be restarted, such as after an
 uninstall that skipped the pre-delete hook, remove the finalizers from
-the affected ResourceClaims:</p>
+the affected resource claims:</p>
 <div class="highlight-console notranslate"><div class="highlight"><pre><span></span><span class="gp">$ </span><span class="k">for</span> rc <span class="k">in</span> <span class="k">$(</span>kubectl get resourceclaim -n gpu-operator -o name<span class="k">)</span><span class="p">;</span> <span class="k">do</span>
 <span class="go">    kubectl patch $rc -n gpu-operator --type=json \</span>
 <span class="go">        -p=&#39;[{&quot;op&quot;:&quot;remove&quot;,&quot;path&quot;:&quot;/metadata/finalizers&quot;}]&#39;</span>
@@ -1062,8 +1065,11 @@ Use this option only during recovery when no DRA workloads are running.</p>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#installation-limitations">Installation Limitations</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
-<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#install">Install</a></li>
+<li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#install">Install</a><ul class="nav section-nav flex-column">
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#prerequisites">Prerequisites</a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#procedure">Procedure</a></li>
+</ul>
+</li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#configure-dra-components">Configure DRA Components</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#validate-installation">Validate Installation</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#running-a-sample-workload">Running a Sample Workload</a></li>
@@ -1072,7 +1078,7 @@ Use this option only during recovery when no DRA workloads are running.</p>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#uninstall">Uninstall</a></li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#troubleshooting">Troubleshooting</a><ul class="nav section-nav flex-column">
 <li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#recover-from-an-uninstall-that-skipped-the-pre-delete-hook">Recover From an Uninstall That Skipped the Pre-Delete Hook</a></li>
-<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#clean-up-resourceclaims-stuck-in-deleted-allocated-reserved">Clean Up ResourceClaims Stuck in <code class="docutils literal notranslate"><span class="pre">deleted,allocated,reserved</span></code></a></li>
+<li class="toc-h3 nav-item toc-entry"><a class="reference internal nav-link" href="#clean-up-resource-claims-stuck-in-deleted-allocated-reserved">Clean Up Resource Claims Stuck in <code class="docutils literal notranslate"><span class="pre">deleted,allocated,reserved</span></code></a></li>
 </ul>
 </li>
 <li class="toc-h2 nav-item toc-entry"><a class="reference internal nav-link" href="#additional-documentation">Additional Documentation</a></li>

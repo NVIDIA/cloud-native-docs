@@ -79,7 +79,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1"/>
   <meta name="docsearch:language" content="None"/>
   <meta name="docsearch:version" content="" />
-    <meta name="docbuild:last-update" content="Nov 23, 2026"/>
+    <meta name="docbuild:last-update" content="Dec 17, 2026"/>
   
     
     <script src="_static/searchtools.js"></script>
@@ -535,11 +535,22 @@ The startup probe waits up to five minutes for initialization to complete before
 </ul>
 </section>
 <section id="known-issues">
-<h3>Known Issues<a class="headerlink" href="#known-issues" title="Permalink to this headline">#</a></h3>
+<span id="v26-7-3-known-issues"></span><h3>Known Issues<a class="headerlink" href="#known-issues" title="Permalink to this headline">#</a></h3>
+<ul>
+<li><p>Upgrading the driver from version 595.91.07 to 615 or 620 without rebooting the node leaves the GPUs unusable.</p>
+<p>The driver logs can include <code class="docutils literal notranslate"><span class="pre">RmInitAdapter</span> <span class="pre">failed</span></code> and the <code class="docutils literal notranslate"><span class="pre">nvidia-smi</span></code> command can report <code class="docutils literal notranslate"><span class="pre">No</span> <span class="pre">devices</span> <span class="pre">were</span> <span class="pre">found</span></code>.
+The driver upgrade does not complete.</p>
+<p>To work around this issue, reboot the node after the driver pod with the new driver version starts.
+Alternatively, remain on an older driver version.</p>
+</li>
+</ul>
 <ul id="v26-7-3-driver-manager-override">
-<li><p>The default values use the same driver and driver manager container versions as the previous releases.
-These defaults prevent a disruptive driver upgrade.
-However, the following deployments need NVIDIA Driver Manager for Kubernetes v0.13.0:</p>
+<li><p>The default driver and driver manager versions are unchanged from GPU Operator 26.7.1 and 26.7.2.
+Upgrading from those releases avoids a disruptive driver reinstallation when both versions remain unchanged
+Upgrading from 26.7.0 with the default values updates the driver manager and triggers a disruptive driver reinstallation.
+This disruption occurs even though the NVIDIA driver version is unchanged.
+Refer to the <a class="reference internal" href="#v26-7-1-driver-manager-upgrade"><span class="std std-ref">known issue for upgrades from 26.7.0</span></a>.</p>
+<p>However, the following deployments need NVIDIA Driver Manager for Kubernetes v0.13.0:</p>
 <ul class="simple">
 <li><p>Clusters that use the DRA Driver for NVIDIA GPUs.</p></li>
 <li><p>Nodes configured for GPU passthrough with <code class="docutils literal notranslate"><span class="pre">vfio-pci</span></code>.</p></li>
@@ -558,7 +569,7 @@ DCGM Exporter then enters <code class="docutils literal notranslate"><span class
 To work around this issue, use NVIDIA Driver Manager for Kubernetes v0.13.0.
 Refer to the <a class="reference internal" href="#v26-7-3-driver-manager-override"><span class="std std-ref">Driver Manager image override instructions</span></a> for the settings and the driver-upgrade consequence.</p></li>
 <li><p>On OpenShift in an air-gapped environment, some containers prevent mirroring to Red Hat Quay with <code class="docutils literal notranslate"><span class="pre">oc-mirror</span></code>.
-Refer to <a class="reference external" href="https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/known-issues.html#openshift-known-issues-oc-mirror-quay" title="(in NVIDIA GPU Operator on Red Hat OpenShift Container Platform)"><span>oc-mirror fails to mirror the GPU Operator bundle to Red Hat Quay</span></a>.</p></li>
+Refer to <a class="reference external" href="https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/known-issues.html#openshift-known-issues-oc-mirror-quay" title="(in NVIDIA GPU Operator on Red Hat OpenShift Container Platform)"><span>oc-mirror Omits the GPU Operator Bundle When Mirroring to Red Hat Quay</span></a>.</p></li>
 <li><p>Clusters that use the DRA Driver for NVIDIA GPUs have the following known issues:</p>
 <ul class="simple">
 <li><p>The DRA driver needs NVIDIA Driver Manager for Kubernetes v0.13.0.
@@ -571,10 +582,21 @@ Refer to <a class="reference external" href="https://github.com/kubernetes-sigs/
 </ul>
 </section>
 <section id="post-release-documentation-updates">
-<h3>Post-Release Documentation Updates<a class="headerlink" href="#post-release-documentation-updates" title="Permalink to this headline">#</a></h3>
-<ul class="simple">
+<span id="v26-7-3-post-release-documentation-updates"></span><h3>Post-Release Documentation Updates<a class="headerlink" href="#post-release-documentation-updates" title="Permalink to this headline">#</a></h3>
+<ul>
+<li><p>Added the <a class="reference internal" href="#v26-7-1-driver-manager-upgrade"><span class="std std-ref">known issue for upgrades from 26.7.0</span></a> to the <a class="reference internal" href="#v25-3-1-known-issues"><span class="std std-ref">Known Issues</span></a> section.</p></li>
+<li><p>Added 580.196.11, 595.112.13, and 620.70.10 to the supported driver versions in the <a class="reference internal" href="platform-support.html#operator-component-matrix"><span class="std std-ref">GPU Operator Component Matrix</span></a>.
+The 580.196.11 and 595.112.13 drivers include security fixes.
+The 620.70.10 driver adds support for NVIDIA Vera Rubin NVL72.</p>
+<p>The driver containers for these versions support RHEL 9 and RHEL 10 hosts that run the 64k-page kernel.</p>
+</li>
+<li><p>Added NVIDIA Vera Rubin NVL72 to the <a class="reference internal" href="platform-support.html#supported-nvidia-gpus-and-systems"><span class="std std-ref">Supported NVIDIA Data Center GPUs and Systems</span></a> table on the Platform Support page.</p></li>
 <li><p>Added 620.70.06 to the supported driver versions in the <a class="reference internal" href="platform-support.html#operator-component-matrix"><span class="std std-ref">GPU Operator Component Matrix</span></a>.</p></li>
 <li><p>Added containerd 2.4 to the <a class="reference internal" href="platform-support.html#supported-container-runtimes"><span class="std std-ref">Supported Container Runtimes</span></a>.</p></li>
+<li><p>Clarified how to use the <code class="docutils literal notranslate"><span class="pre">-rhel9</span></code> image tag suffix for conventional driver, vGPU guest driver, and vGPU Manager images on OpenShift 4.19 through 4.22.
+The vGPU Manager build examples previously set <code class="docutils literal notranslate"><span class="pre">OS_TAG</span></code> to <code class="docutils literal notranslate"><span class="pre">rhel9.6</span></code> for OpenShift 4.19 through 4.21 and <code class="docutils literal notranslate"><span class="pre">rhel9.8</span></code> for OpenShift 4.22.
+The build instructions now use <code class="docutils literal notranslate"><span class="pre">OS_TAG=rhel9</span></code> for all four releases.
+Refer to <a class="reference external" href="https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/steps-overview.html" title="(in NVIDIA GPU Operator on Red Hat OpenShift Container Platform)"><span>Installation and Upgrade Overview on OpenShift</span></a>, <a class="reference external" href="https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/nvaie-with-ocp.html" title="(in NVIDIA GPU Operator on Red Hat OpenShift Container Platform)"><span>NVIDIA AI Enterprise with OpenShift</span></a>, and <a class="reference external" href="https://docs.nvidia.com/datacenter/cloud-native/openshift/latest/openshift-virtualization.html" title="(in NVIDIA GPU Operator on Red Hat OpenShift Container Platform)"><span>NVIDIA GPU Operator with OpenShift Virtualization</span></a>.</p></li>
 </ul>
 <hr class="docutils" />
 </section>
@@ -882,7 +904,14 @@ NVIDIA Driver Manager now retries cordon and uncordon requests with bounded expo
 </section>
 <section id="id11">
 <h3>Known Issues<a class="headerlink" href="#id11" title="Permalink to this headline">#</a></h3>
-<ul>
+<ul id="v26-7-1-driver-manager-upgrade">
+<li><p>Upgrading to 26.7.1 triggers a disruptive driver reinstallation even when the NVIDIA driver version is unchanged.
+The bundled NVIDIA Driver Manager for Kubernetes version changes from v0.12.0 to v0.12.1.
+Changing the driver manager image triggers a <a class="reference internal" href="gpu-driver-upgrades.html#gpu-driver-upgrades"><span class="std std-ref">driver upgrade</span></a> on each node and can evict GPU workloads.
+This issue also affects upgrades directly from 26.7.0 to 26.7.2 or 26.7.3.</p>
+<p>Plan for GPU workload disruption when upgrading from 26.7.0.
+Refer to <a class="reference external" href="https://github.com/NVIDIA/gpu-operator/issues/3135">GPU Operator issue #3135</a>.</p>
+</li>
 <li><p>On nodes with NVIDIA H100 GPUs, upgrading the driver from 595.91.07 to 615.71.09 without rebooting or resetting the GPUs can prevent subsequent MIG reconfiguration.
 Deleting a MIG GPU instance fails with <code class="docutils literal notranslate"><span class="pre">NVML</span> <span class="pre">ERROR_UNKNOWN</span></code>, and the driver logs Xid 119.</p>
 <p>As a workaround, reboot the node after upgrading the driver and before changing the MIG configuration.
@@ -933,6 +962,7 @@ Alternatively, perform the following steps for each affected node to reset the G
 <section id="id12">
 <h3>Post-Release Documentation Updates<a class="headerlink" href="#id12" title="Permalink to this headline">#</a></h3>
 <ul class="simple">
+<li><p>Added the <a class="reference internal" href="#v26-7-1-driver-manager-upgrade"><span class="std std-ref">known issue for upgrades from 26.7.0</span></a> to the <a class="reference internal" href="#v25-3-1-known-issues"><span class="std std-ref">Known Issues</span></a> section.</p></li>
 <li><p>Updated <a class="reference internal" href="gpu-operator-rdma.html"><span class="doc">GPUDirect RDMA and GPUDirect Storage</span></a> to clarify the DMA-BUF and <code class="docutils literal notranslate"><span class="pre">nvidia-peermem</span></code> requirements and installation steps, correct the MacVLAN verification example, and scope the GDS guidance to remote storage over RDMA.</p></li>
 </ul>
 <hr class="docutils" />
