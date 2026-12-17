@@ -32,6 +32,7 @@ About Partner-Validated Configurations
    suse-rke2.rst
    rafay.rst
    spectro-cloud-paletteai.rst
+   vcluster.rst
    NVIDIA GPU Operator Documentation <https://docs.nvidia.com/datacenter/cloud-native/gpu-operator/latest/index.html>
 
 Partner-validated configurations help end users who want to use
