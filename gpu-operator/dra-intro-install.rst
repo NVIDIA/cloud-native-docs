@@ -113,7 +113,8 @@ The following table compares the GPU allocation capabilities of the two mechanis
 DRA Driver Feature Maturity
 ===========================
 
-The following table groups the DRA Driver capabilities by maturity:
+Use this table for the support status and defaults when the GPU Operator manages the DRA Driver through a ``GPUCluster`` resource.
+In this configuration, the GPU Operator always deploys the GPU kubelet plugin.
 
 .. list-table:: DRA Driver Capability Maturity
    :header-rows: 1
@@ -144,9 +145,12 @@ The following table groups the DRA Driver capabilities by maturity:
      - Disabled
      - ``draDriver.featureGates``
 
-Refer to the `DRA Driver v${dra_version} overview <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/README.md#overview>`__
-and `feature-gate definitions <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/pkg/featuregates/featuregates.go>`__
-for the authoritative support status, maturity, and default values.
+For the maturity and default value of each feature gate, refer to the
+`DRA Driver v${dra_version} feature-gate definitions <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/pkg/featuregates/featuregates.go>`__.
+
+If you install the DRA Driver separately, refer to the `DRA Driver v${dra_version} overview <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/README.md#overview>`__ for support information.
+The `standalone Helm chart <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/site/content/docs/install.md>`__
+requires ``gpuResourcesEnabledOverride=true`` to enable GPU allocation.
 
 DRA Driver Limitations
 ======================
