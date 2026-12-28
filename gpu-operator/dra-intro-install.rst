@@ -113,7 +113,7 @@ The following table compares the GPU allocation capabilities of the two mechanis
 DRA Driver Feature Maturity
 ===========================
 
-The following table groups the DRA Driver capabilities by maturity:
+The following table shows the support status of each DRA Driver capability when the GPU Operator deploys the DRA Driver through a ``GPUCluster`` resource:
 
 .. list-table:: DRA Driver Capability Maturity
    :header-rows: 1
@@ -144,9 +144,12 @@ The following table groups the DRA Driver capabilities by maturity:
      - Disabled
      - ``draDriver.featureGates``
 
-Refer to the `DRA Driver v${dra_version} overview <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/README.md#overview>`__
-and `feature-gate definitions <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/pkg/featuregates/featuregates.go>`__
-for the authoritative support status, maturity, and default values.
+The support status in the preceding table applies only to a DRA Driver that the GPU Operator manages.
+The `DRA Driver v${dra_version} overview <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/README.md#overview>`__
+describes a standalone installation with the DRA Driver Helm chart.
+That overview reports a different support status and different default values for GPU allocation.
+Refer to the `feature-gate definitions <https://github.com/kubernetes-sigs/dra-driver-nvidia-gpu/blob/v${dra_version}/pkg/featuregates/featuregates.go>`__
+for the upstream maturity of each feature gate.
 
 DRA Driver Limitations
 ======================
